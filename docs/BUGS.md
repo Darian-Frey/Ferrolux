@@ -26,28 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-034 Ctrl-click and Shift-click never select more than one playlist row
-**Status:** open
-**Severity:** medium
-**Found:** 2026-12-22, QML review
-**Related:** BUG-035, BUG-036, BUG-037
-
-Mouse multi-selection does not work. The row's `onPressed` (`Main.qml:633-641`)
-replaces the selection with the pressed row whenever that row is not already
-selected, so that dragging an unselected row drags only that row. `onClicked`
-(`Main.qml:630`) then calls `selectRow` again with the real modifiers, but the
-press has already changed what they act on:
-
-- **Ctrl-click** on an unselected row: the press selects `[r]`, then the Ctrl
-  branch of `selectRow` (`Main.qml:217-225`) finds `r` and toggles it off. The
-  selection ends empty instead of growing.
-- **Shift-click** on an unselected row: the press sets `anchorRow = r`
-  (`Main.qml:237`), then the Shift branch builds the range `r..r`. The
-  selection ends as that one row, never a range.
-
-Proposed fix: skip the reset on press when Ctrl or Shift is held, or move it to
-the moment a drag actually starts (where `dragging` becomes true).
-
 ### BUG-035 Shift+Up and Shift+PageUp extend the selection by only one step
 **Status:** open
 **Severity:** low
@@ -199,6 +177,47 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 
 ## Fixed
 
+### BUG-034 Ctrl-click and Shift-click never select more than one playlist row
+**Status:** fixed
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-22
+**Related:** BUG-035, BUG-036, BUG-037
+
+Mouse multi-selection does not work. The row's `onPressed` (`Main.qml:633-641`)
+replaces the selection with the pressed row whenever that row is not already
+selected, so that dragging an unselected row drags only that row. `onClicked`
+(`Main.qml:630`) then calls `selectRow` again with the real modifiers, but the
+press has already changed what they act on:
+
+- **Ctrl-click** on an unselected row: the press selects `[r]`, then the Ctrl
+  branch of `selectRow` (`Main.qml:217-225`) finds `r` and toggles it off. The
+  selection ends empty instead of growing.
+- **Shift-click** on an unselected row: the press sets `anchorRow = r`
+  (`Main.qml:237`), then the Shift branch builds the range `r..r`. The
+  selection ends as that one row, never a range.
+
+Proposed fix: skip the reset on press when Ctrl or Shift is held, or move it to
+the moment a drag actually starts (where `dragging` becomes true).
+
+**Fixed** by not resetting on a press that carries Ctrl or Shift. A plain press
+on an unselected row still selects it at once, so a click highlights on press
+as before. A modified press leaves the selection for `onClicked` to extend. So
+that a drag never carries a selection without the row that was grabbed, the
+reset is repeated when a drag starts (`onPositionChanged`, as `dragging`
+becomes true) if the grabbed row is still not selected.
+
+Verified so far: the build is clean and all eight CTest suites pass (none of
+them drives the QML selection); the application loads offscreen with no QML
+warnings; and a simulation of press, click and drag over `selectRow` as written
+passes all eight cases after the change against three before: plain click,
+Ctrl-click adding and removing, Shift-click downward and upward, dragging an
+unselected row with and without Ctrl, and dragging inside a Shift-built range.
+Then by hand on 2026-12-22, in the debug build with twelve fixture tracks:
+scattered Ctrl-clicks add and a second Ctrl-click removes one row, Shift-click
+builds a range in both directions, dragging a Shift-built range moves the whole
+block, and dragging a row outside the selection moves that row alone.
+
 ### BUG-036 Sort, undo, open and add leave stale rows selected, so remove deletes the wrong tracks
 **Status:** fixed
 **Severity:** high
@@ -233,8 +252,8 @@ Verified so far: the build is clean and all eight CTest suites pass (none of
 them drives the QML selection); the remapping was checked against a simulation
 of Qt's insert, remove and move semantics on every case for an eight-row list
 (1,824 checks, no failures); and the application loads offscreen with no QML
-warnings. Not yet exercised by hand: select a row, sort, and check that the
-selection has gone and remove is disabled.
+warnings. Then by hand on 2026-12-22, in the debug build with twelve fixture
+tracks: with rows selected, a sort clears the selection and disables remove.
 
 ### BUG-027 A corrupt *next* entry truncated the track that was playing
 **Status:** fixed

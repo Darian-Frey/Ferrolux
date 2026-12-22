@@ -650,7 +650,15 @@ ApplicationWindow {
                             // Dragging a row that is not part of the current
                             // selection starts a fresh single-row drag, rather
                             // than silently carrying an unrelated selection.
-                            if (window.selection.indexOf(row.sourceRow) < 0)
+                            // Not with Ctrl or Shift held: that press is the
+                            // start of a click that extends the selection, and
+                            // replacing the selection here left onClicked
+                            // toggling the row straight back off, or building a
+                            // range from the row to itself (BUG-034). If such a
+                            // press turns into a drag instead, the reset happens
+                            // when the drag starts.
+                            if (!(mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
+                                    && window.selection.indexOf(row.sourceRow) < 0)
                                 window.selectRow(row.sourceRow, 0)
                         }
 
@@ -659,6 +667,8 @@ ApplicationWindow {
                                 return
                             if (!dragging && Math.abs(mouse.y - pressedY) < row.height / 2)
                                 return
+                            if (!dragging && window.selection.indexOf(row.sourceRow) < 0)
+                                window.selectRow(row.sourceRow, 0)
                             dragging = true
 
                             const inList = mapToItem(list.contentItem, mouse.x, mouse.y)
