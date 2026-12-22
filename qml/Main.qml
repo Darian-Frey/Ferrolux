@@ -205,6 +205,20 @@ ApplicationWindow {
     property var selection: []
     property int anchorRow: -1
 
+    // Carries the selection and its anchor across a change to the model:
+    // `map` takes an old source row and returns its new one, or -1 if the row
+    // is gone. See the Connections on Playlist below.
+    function remapSelection(map) {
+        const next = []
+        for (let i = 0; i < selection.length; ++i) {
+            const r = map(selection[i])
+            if (r >= 0)
+                next.push(r)
+        }
+        selection = next
+        anchorRow = anchorRow >= 0 ? map(anchorRow) : -1
+    }
+
     function formatTime(nanoseconds) {
         if (nanoseconds < 0)
             return "--:--"
@@ -657,13 +671,17 @@ ApplicationWindow {
                             // multi-row move is an arbitrary permutation and so
                             // resets the model, which would fight a live drag.
                             if (dragging && list.dropIndicator >= 0) {
+                                // Counted before the move: the move resets the
+                                // model, and the reset clears the selection.
+                                const moved = window.selection.length
                                 const landed = Playlist.moveSelection(window.selection,
                                                                       list.dropIndicator)
                                 if (landed >= 0) {
                                     const block = []
-                                    for (let i = 0; i < window.selection.length; ++i)
+                                    for (let i = 0; i < moved; ++i)
                                         block.push(landed + i)
                                     window.selection = block
+                                    window.anchorRow = landed
                                 }
                             }
                             dragging = false
@@ -1123,6 +1141,45 @@ ApplicationWindow {
     Connections {
         target: Equaliser
         function onImportFailed(message) { errorBanner.show(message) }
+    }
+
+    // The selection is source row numbers, so anything that changes what a
+    // number names has to be answered here, whoever caused it. Sort, undo, open,
+    // clear and a multi-row move all reset the model, after which no old number
+    // means anything: the selection goes. Inserts, single removals and single
+    // moves keep their rows, so the numbers are carried across instead. Answered
+    // per call site, sort and undo were missed and remove then deleted tracks
+    // nobody had selected (BUG-036).
+    Connections {
+        target: Playlist
+
+        function onModelReset() {
+            window.selection = []
+            window.anchorRow = -1
+        }
+
+        function onRowsInserted(parent, first, last) {
+            const count = last - first + 1
+            window.remapSelection(r => r >= first ? r + count : r)
+        }
+
+        function onRowsRemoved(parent, first, last) {
+            const count = last - first + 1
+            window.remapSelection(r => r < first ? r : (r > last ? r - count : -1))
+        }
+
+        function onRowsMoved(parent, start, end, destination, row) {
+            const count = end - start + 1
+            window.remapSelection(r => {
+                if (r >= start && r <= end)
+                    return r - start + (row > start ? row - count : row)
+                if (row > end && r > end && r < row)
+                    return r - count
+                if (row < start && r >= row && r < start)
+                    return r + count
+                return r
+            })
+        }
     }
 
     DropArea {

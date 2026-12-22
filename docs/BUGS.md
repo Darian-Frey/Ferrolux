@@ -66,26 +66,6 @@ Proposed fix: keep an explicit cursor row beside `anchorRow`, set by every
 `selection[0]`, which is a third idea of "the current row"; worth settling at
 the same time.
 
-### BUG-036 Sort, undo, open and add leave stale rows selected, so remove deletes the wrong tracks
-**Status:** open
-**Severity:** high
-**Found:** 2026-12-22, QML review
-**Related:** BUG-034, AV-008
-
-`window.selection` holds source row numbers. The remove, clear and drag paths
-reset or remap it; sort (`Main.qml:490/492`), undo (`Main.qml:469`), open
-(`loadFrom`, `Main.qml:1084`) and the add paths do not. `PlaylistModel::sortBy`
-rebuilds `m_entries` in a new order inside `beginResetModel`
-(`PlaylistModel.cpp:399-450`, remapping only `m_cursor` and `m_order`), and
-`loadFrom` resets the model too (`PlaylistModel.cpp:452/464`). Afterwards the
-same row numbers name different tracks, but they stay highlighted and remove
-and Delete stay enabled: pressing either removes tracks the user never
-selected. Nothing in `Main.qml` listens to the model's `modelReset` or
-`rowsMoved`.
-
-Proposed fix: clear (or remap) `selection` and `anchorRow` in one handler on the
-model's reset and reorder signals, rather than at each call site.
-
 ### BUG-037 Home or End on an empty playlist selects rows that do not exist
 **Status:** open
 **Severity:** low
@@ -218,6 +198,43 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-036 Sort, undo, open and add leave stale rows selected, so remove deletes the wrong tracks
+**Status:** fixed
+**Severity:** high
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-22
+**Related:** BUG-034, AV-008
+
+`window.selection` holds source row numbers. The remove, clear and drag paths
+reset or remap it; sort (`Main.qml:490/492`), undo (`Main.qml:469`), open
+(`loadFrom`, `Main.qml:1084`) and the add paths do not. `PlaylistModel::sortBy`
+rebuilds `m_entries` in a new order inside `beginResetModel`
+(`PlaylistModel.cpp:399-450`, remapping only `m_cursor` and `m_order`), and
+`loadFrom` resets the model too (`PlaylistModel.cpp:452/464`). Afterwards the
+same row numbers name different tracks, but they stay highlighted and remove
+and Delete stay enabled: pressing either removes tracks the user never
+selected. Nothing in `Main.qml` listens to the model's `modelReset` or
+`rowsMoved`.
+
+Proposed fix: clear (or remap) `selection` and `anchorRow` in one handler on the
+model's reset and reorder signals, rather than at each call site.
+
+**Fixed** by answering the model rather than each caller: a `Connections` on
+`Playlist` in `Main.qml` clears the selection and `anchorRow` on `modelReset`
+(sort, undo, open, clear and a multi-row move all reset), and carries the row
+numbers across `rowsInserted`, `rowsRemoved` and `rowsMoved` through a new
+`window.remapSelection`. The drag-move path in the row's `onReleased` counted
+the rows it had moved from `window.selection` *after* `moveSelection`, which
+now empties it through the reset; it counts them before, and sets `anchorRow`
+to the first moved row so a Shift-click after a drag extends from the block.
+
+Verified so far: the build is clean and all eight CTest suites pass (none of
+them drives the QML selection); the remapping was checked against a simulation
+of Qt's insert, remove and move semantics on every case for an eight-row list
+(1,824 checks, no failures); and the application loads offscreen with no QML
+warnings. Not yet exercised by hand: select a row, sort, and check that the
+selection has gone and remove is disabled.
 
 ### BUG-027 A corrupt *next* entry truncated the track that was playing
 **Status:** fixed
