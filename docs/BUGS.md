@@ -26,24 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-035 Shift+Up and Shift+PageUp extend the selection by only one step
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-**Related:** BUG-034
-
-`stepSelection` (`Main.qml:126-135`) steps from the *last* element of
-`window.selection`. The Shift branch of `selectRow` stores the range in
-ascending order and does not move `anchorRow`, so when extending upward from
-anchor A the range is `[A-1 .. A]` and its last element is A again. Every
-further Shift+Up recomputes `A-1`; the range never grows. Shift+Down works only
-because the last element happens to be the moving end in that direction.
-
-Proposed fix: keep an explicit cursor row beside `anchorRow`, set by every
-`selectRow` call, and step from it. Enter (`Main.qml:557`) plays
-`selection[0]`, which is a third idea of "the current row"; worth settling at
-the same time.
-
 ### BUG-037 Home or End on an empty playlist selects rows that do not exist
 **Status:** open
 **Severity:** low
@@ -176,6 +158,46 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-035 Shift+Up and Shift+PageUp extend the selection by only one step
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-22
+**Related:** BUG-034
+
+`stepSelection` (`Main.qml:126-135`) steps from the *last* element of
+`window.selection`. The Shift branch of `selectRow` stores the range in
+ascending order and does not move `anchorRow`, so when extending upward from
+anchor A the range is `[A-1 .. A]` and its last element is A again. Every
+further Shift+Up recomputes `A-1`; the range never grows. Shift+Down works only
+because the last element happens to be the moving end in that direction.
+
+Proposed fix: keep an explicit cursor row beside `anchorRow`, set by every
+`selectRow` call, and step from it. Enter (`Main.qml:557`) plays
+`selection[0]`, which is a third idea of "the current row"; worth settling at
+the same time.
+
+**Fixed** with the explicit cursor row proposed above: `window.cursorRow` is
+set by every `selectRow` call, carried across model changes with the selection
+and its anchor, cleared on a reset, set to the moved block after a drag, and is
+where `stepSelection` now moves from. The same cause had a second symptom the
+entry did not name: after a Shift-click *upward*, a plain Up arrow moved from
+the bottom of the range rather than from the row clicked. Enter still plays
+`selection[0]`; whether it should follow the cursor instead is left open, as a
+question of intent rather than a defect.
+
+Verified so far: the build is clean and all eight CTest suites pass (none of
+them drives the QML selection); the application loads offscreen with no QML
+warnings; and a simulation of the arrow and page keys over `selectRow` and
+`stepSelection` as written passes all eight cases after the change against
+three before: plain Down, Shift+Down and Shift+Up three times, Shift+PageUp
+twice, reversing direction mid-range, and plain and Shift arrows after an
+upward Shift-click. Then by hand on 2026-12-22, in the debug build with twelve
+fixture tracks: Shift+Up grows the range a row per press, Shift+PageUp reaches
+the top, Shift+Down after it shrinks the range from the top, a plain Up after an
+upward Shift-click moves above the clicked row, and Shift+Down still extends
+downward.
 
 ### BUG-034 Ctrl-click and Shift-click never select more than one playlist row
 **Status:** fixed

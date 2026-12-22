@@ -126,8 +126,7 @@ ApplicationWindow {
     function stepSelection(delta, modifiers) {
         if (Playlist.count === 0)
             return
-        const from = window.selection.length > 0
-                   ? window.selection[window.selection.length - 1] : -1
+        const from = window.cursorRow
         const next = from < 0 ? (delta > 0 ? 0 : Playlist.count - 1)
                               : Math.max(0, Math.min(Playlist.count - 1, from + delta))
         window.selectRow(next, modifiers)
@@ -204,6 +203,10 @@ ApplicationWindow {
     // Selected *source* rows, not proxy rows.
     property var selection: []
     property int anchorRow: -1
+    // The row the last selection gesture landed on: where the keyboard moves
+    // from. Neither end of `selection` will do, because a Shift range is stored
+    // in ascending order whichever way it was built (BUG-035).
+    property int cursorRow: -1
 
     // Carries the selection and its anchor across a change to the model:
     // `map` takes an old source row and returns its new one, or -1 if the row
@@ -217,6 +220,7 @@ ApplicationWindow {
         }
         selection = next
         anchorRow = anchorRow >= 0 ? map(anchorRow) : -1
+        cursorRow = cursorRow >= 0 ? map(cursorRow) : -1
     }
 
     function formatTime(nanoseconds) {
@@ -229,6 +233,7 @@ ApplicationWindow {
     }
 
     function selectRow(sourceRow, modifiers) {
+        cursorRow = sourceRow
         if (modifiers & Qt.ControlModifier) {
             const at = selection.indexOf(sourceRow)
             const next = selection.slice()
@@ -692,6 +697,7 @@ ApplicationWindow {
                                         block.push(landed + i)
                                     window.selection = block
                                     window.anchorRow = landed
+                                    window.cursorRow = landed
                                 }
                             }
                             dragging = false
@@ -1166,6 +1172,7 @@ ApplicationWindow {
         function onModelReset() {
             window.selection = []
             window.anchorRow = -1
+            window.cursorRow = -1
         }
 
         function onRowsInserted(parent, first, last) {
