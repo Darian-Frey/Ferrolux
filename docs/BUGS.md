@@ -26,21 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-037 Home or End on an empty playlist selects rows that do not exist
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-**Related:** BUG-034
-
-`stepSelection` returns early when `Playlist.count === 0` (`Main.qml:127`); the
-Home and End handlers (`Main.qml:540-547`) have no such guard. On an empty
-playlist Home selects `[0]` and End selects `[-1]`, which enables the remove
-button (`Main.qml:458`); remove or Delete (`Main.qml:559-563`) then passes those
-rows to `Playlist.removeRows`.
-
-Proposed fix: the same guard on Home and End, or have `selectRow` reject rows
-outside `0..count-1`.
-
 ### BUG-038 The lit Play and Pause buttons never draw their glyph in the darker amber
 **Status:** open
 **Severity:** low
@@ -158,6 +143,40 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-037 Home or End on an empty playlist selects rows that do not exist
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-22
+**Related:** BUG-034
+
+`stepSelection` returns early when `Playlist.count === 0` (`Main.qml:127`); the
+Home and End handlers (`Main.qml:540-547`) have no such guard. On an empty
+playlist Home selects `[0]` and End selects `[-1]`, which enables the remove
+button (`Main.qml:458`); remove or Delete (`Main.qml:559-563`) then passes those
+rows to `Playlist.removeRows`.
+
+Proposed fix: the same guard on Home and End, or have `selectRow` reject rows
+outside `0..count-1`.
+
+**Fixed** in `selectRow` rather than in the two keys: it now refuses any row
+outside `0..Playlist.count-1`, so no caller can select a row that is not there.
+The harm was smaller than the entry implied: `PlaylistModel::removeRows`
+already returns without doing anything when given a row out of range, so remove
+and Delete were no-ops. What was wrong was a phantom selection and a remove
+button enabled over nothing.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and a simulation of Home and
+End over `selectRow` as written passes all seven cases after the change against
+three before: Home, End, Shift+End and Ctrl+Home on an empty playlist leave
+nothing selected and remove disabled, and Home, End and Home then Shift+End on
+twelve rows still select the first, the last and all of them. Then by hand on
+2026-12-22, in the debug build from an empty settings folder: on the empty
+playlist Home, End, Shift+End and Ctrl+Home select nothing, remove stays
+disabled and Delete does nothing; with the fixture tracks added, Home, End and
+Home then Shift+End select the first, the last and all of them.
 
 ### BUG-035 Shift+Up and Shift+PageUp extend the selection by only one step
 **Status:** fixed

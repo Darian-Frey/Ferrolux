@@ -233,6 +233,12 @@ ApplicationWindow {
     }
 
     function selectRow(sourceRow, modifiers) {
+        // A row that does not exist cannot be selected. Home and End on an
+        // empty playlist asked for 0 and -1, which enabled remove over rows
+        // that were not there (BUG-037); refusing them here covers every
+        // caller rather than each key.
+        if (sourceRow < 0 || sourceRow >= Playlist.count)
+            return
         cursorRow = sourceRow
         if (modifiers & Qt.ControlModifier) {
             const at = selection.indexOf(sourceRow)
