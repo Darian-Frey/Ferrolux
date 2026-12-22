@@ -19,7 +19,203 @@ are mirrored here with a link back to the issue.
 
 ## Open
 
-*None.*
+Found together on 2026-12-22 by a read-only review of `qml/` (the Qt Company's
+`qt-qml-review` skill: its linter, qmllint, and three review passes over the
+code). None has been reproduced in the running application yet; each was found
+by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
+the source by hand. Severity is a first estimate, to be revised when each is
+reproduced.
+
+### BUG-034 Ctrl-click and Shift-click never select more than one playlist row
+**Status:** open
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+**Related:** BUG-035, BUG-036, BUG-037
+
+Mouse multi-selection does not work. The row's `onPressed` (`Main.qml:633-641`)
+replaces the selection with the pressed row whenever that row is not already
+selected, so that dragging an unselected row drags only that row. `onClicked`
+(`Main.qml:630`) then calls `selectRow` again with the real modifiers, but the
+press has already changed what they act on:
+
+- **Ctrl-click** on an unselected row: the press selects `[r]`, then the Ctrl
+  branch of `selectRow` (`Main.qml:217-225`) finds `r` and toggles it off. The
+  selection ends empty instead of growing.
+- **Shift-click** on an unselected row: the press sets `anchorRow = r`
+  (`Main.qml:237`), then the Shift branch builds the range `r..r`. The
+  selection ends as that one row, never a range.
+
+Proposed fix: skip the reset on press when Ctrl or Shift is held, or move it to
+the moment a drag actually starts (where `dragging` becomes true).
+
+### BUG-035 Shift+Up and Shift+PageUp extend the selection by only one step
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Related:** BUG-034
+
+`stepSelection` (`Main.qml:126-135`) steps from the *last* element of
+`window.selection`. The Shift branch of `selectRow` stores the range in
+ascending order and does not move `anchorRow`, so when extending upward from
+anchor A the range is `[A-1 .. A]` and its last element is A again. Every
+further Shift+Up recomputes `A-1`; the range never grows. Shift+Down works only
+because the last element happens to be the moving end in that direction.
+
+Proposed fix: keep an explicit cursor row beside `anchorRow`, set by every
+`selectRow` call, and step from it. Enter (`Main.qml:557`) plays
+`selection[0]`, which is a third idea of "the current row"; worth settling at
+the same time.
+
+### BUG-036 Sort, undo, open and add leave stale rows selected, so remove deletes the wrong tracks
+**Status:** open
+**Severity:** high
+**Found:** 2026-12-22, QML review
+**Related:** BUG-034, AV-008
+
+`window.selection` holds source row numbers. The remove, clear and drag paths
+reset or remap it; sort (`Main.qml:490/492`), undo (`Main.qml:469`), open
+(`loadFrom`, `Main.qml:1084`) and the add paths do not. `PlaylistModel::sortBy`
+rebuilds `m_entries` in a new order inside `beginResetModel`
+(`PlaylistModel.cpp:399-450`, remapping only `m_cursor` and `m_order`), and
+`loadFrom` resets the model too (`PlaylistModel.cpp:452/464`). Afterwards the
+same row numbers name different tracks, but they stay highlighted and remove
+and Delete stay enabled: pressing either removes tracks the user never
+selected. Nothing in `Main.qml` listens to the model's `modelReset` or
+`rowsMoved`.
+
+Proposed fix: clear (or remap) `selection` and `anchorRow` in one handler on the
+model's reset and reorder signals, rather than at each call site.
+
+### BUG-037 Home or End on an empty playlist selects rows that do not exist
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Related:** BUG-034
+
+`stepSelection` returns early when `Playlist.count === 0` (`Main.qml:127`); the
+Home and End handlers (`Main.qml:540-547`) have no such guard. On an empty
+playlist Home selects `[0]` and End selects `[-1]`, which enables the remove
+button (`Main.qml:458`); remove or Delete (`Main.qml:559-563`) then passes those
+rows to `Playlist.removeRows`.
+
+Proposed fix: the same guard on Home and End, or have `selectRow` reject rows
+outside `0..count-1`.
+
+### BUG-038 The lit Play and Pause buttons never draw their glyph in the darker amber
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+
+The comment at `Main.qml:380-383` says the Play and Pause marks turn a darker
+amber on a lit face. They read `parent.activated` (`Main.qml:384`, `395`), but a
+glyph's parent is `PanelButton`'s inner `holder` item (`PanelButton.qml:51`,
+`default property alias mark: holder.data`; `holder` at `PanelButton.qml:133`),
+not the button. `holder` has no `activated` property, so the expression is
+always undefined and the glyph is always `Tokens.ink`.
+
+Proposed fix: reference the two buttons by id, or have `PanelButton` expose the
+ink colour its mark should use, as its own legend already does
+(`PanelButton.qml:130`).
+
+### BUG-039 The playlist drop indicator assumes 24 px rows
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Related:** AV-005
+
+The drop index is computed from `row.height` (`Main.qml:650-652`), and rows are
+`Tokens.sizeReadout * 2` high (`Main.qml:601`), which scales with the window
+(`Main.qml:178`, `Tokens.qml:78/87-90/216`). The indicator line is drawn at
+`list.dropIndicator * 24` (`Main.qml:581`). At any scale where a row is not
+exactly 24 px the line is drawn away from the gap the drop will use, further
+off the lower the row.
+
+Proposed fix: one row-pitch property on `list`, used by both.
+
+### BUG-040 Vertical sliders draw the lever half a lever-height below its value
+**Status:** open
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+
+For a vertical `Slot` the lever's `y` is
+`(1 - fraction) * travelLength + thumbHeight / 2` and its height
+`thumbHeight * 2` (`Slot.qml:179-182`), so its centre is at
+`(1 - f) * travelLength + 1.5 * thumbHeight`. The press mapping
+(`Slot.qml:218-220`) and the tick marks (`Slot.qml:169-170`) both place value f
+at `thumbHeight + (1 - f) * travelLength`. The lever therefore sits
+`thumbHeight / 2` below its tick and below the point that was grabbed, which is
+what the comment at `Slot.qml:215-217` says cannot happen; at f = 0 its lower
+edge overhangs the slot. Horizontal slots are consistent. Vertical slots are
+the equaliser bands and the other faders in `Main.qml` (around lines 884 and
+923).
+
+Proposed fix: drop the `+ Tokens.thumbHeight / 2` term.
+
+### BUG-041 A cancelled slider drag never emits `released`
+**Status:** open
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+**Related:** BUG-009
+
+`Slot`'s MouseArea handles `onReleased` but not `onCanceled` (`Slot.qml:237`).
+When the grab is taken away mid-drag (by a Flickable, a lost mouse or a
+cancelled touch), Qt Quick emits `canceled` instead and `pressed` simply goes
+false. The position bar seeks only from `onReleased` (`Main.qml:306-329`) and
+resumes following playback when `held` drops, so a cancelled drag snaps the
+lever back without seeking. Settings rows use `Slot` inside the settings
+window's ScrollView (`SettingRow.qml:43`), where a stolen grab is most likely.
+
+Proposed fix: treat `canceled` like a release and emit `released`, or move to a
+DragHandler and emit when the grab ends.
+
+### BUG-042 The album field stops at the format field even when it is not drawn
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+
+The comment at `DisplayPanel.qml:195-201` describes fixing the album being cut
+short beside a hidden field, but only the error case was fixed: `albumReadout`
+anchors to `counterReadout.left` only while an error is showing
+(`DisplayPanel.qml:202`). `formatReadout` is also hidden when there is no error
+and `display.format` is empty (`DisplayPanel.qml:232`), and it stays
+horizontally centred (`DisplayPanel.qml:220`). In that state the album is
+elided at the centre of the line, next to a field that is not there.
+
+Proposed fix: choose the anchor from `formatReadout.visible` rather than from
+the error string.
+
+### BUG-043 Some settings show values wider than their unlit cells
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+
+`SettingRow`'s unlit "ghost" digits are built from `places` and the sign only
+(`SettingRow.qml:67`): `88` for integers, otherwise `8.` followed by `places`
+eights. They ignore how many integer digits the range needs. "cap fall" (2 to
+60, one place, `SettingsWindow.qml:158`) shows `60.0` over `8.8`; "0 VU at"
+(-30 to 0, `SettingsWindow.qml:128`) shows `-30.0` over `-8.8`. With the field
+right-aligned the live digits overhang the cells, against the fixed-cell
+promise at `SettingRow.qml:11-13` and `62-65`, and the live layer's elide
+(`Readout.qml:107`) can clip the number.
+
+Proposed fix: take the integer digit count from
+`Math.max(Math.abs(from), Math.abs(to))`.
+
+### BUG-044 Preset names that look like markup are shown as rich text
+**Status:** open
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Related:** AV-009
+
+Neither text layer in `Readout.qml` (from line 93) nor `Legend.qml` sets
+`textFormat`, so both use `Text.AutoText`, which renders anything that looks
+like markup as rich text. Preset names are typed by the user (the TextField at
+`Main.qml:1115`) and shown through `Readout` in the preset menu
+(`Main.qml:800-804` → `PanelMenu.qml:135-143`). A preset called `<b>loud`
+would be drawn bold, and rich text does not elide the same way.
+
+Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
+`Legend`.
 
 ## Fixed
 

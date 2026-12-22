@@ -22,6 +22,98 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
+### IMP-015 Delegates reach outer ids without `pragma ComponentBehavior: Bound`
+**Status:** suggested
+**Effort:** small
+**Found:** 2026-12-22, QML review (the Qt Company's `qt-qml-review` skill)
+**Related:** BUG-034, BUG-044
+
+Delegates in seven files read ids from outside the delegate, and their model
+roles unqualified, without declaring `pragma ComponentBehavior: Bound`:
+`Main.qml` (the playlist delegate from line 591 reads `window`, `list` and
+roles such as `isCurrent`, `artist`, `title`, `duration`; the equaliser
+Repeater from line 909 reads `eqPanel`), `KeyGuide.qml:73` (an inner delegate
+reads the outer delegate's id), `PanelMenu.qml:122-151` (`menu.*`),
+`SlideSwitch.qml:98`, `Shortcuts.qml:141`, `MeterDisplay.qml:95-96` and
+`Slot.qml:159-171`. Without the pragma these lookups go through the dynamic
+context, so the QML compiler cannot compile them, and they make up most of the
+130 "Unqualified access" warnings qmllint reports. Most of these delegates
+already declare `required` properties, so the change is mostly adding the
+pragma and qualifying role reads through the delegate's id.
+
+In `MeterDisplay.qml` the VU delegate also sizes itself from `meterPanel`
+minus literal margins (8, 6) that repeat `anchors.margins: 4` and `spacing: 6`;
+sizing from the Row would remove that duplication at the same time.
+
+**Trade-offs:** Bound scope turns some lookups that work today into errors, so
+every delegate in those files has to be checked, not just the ones named here;
+the gain is compiled bindings and a qmllint run quiet enough to notice real
+warnings in. Nothing user-visible changes either way.
+
+### IMP-016 Unused ids, one of which hides a shader property
+**Status:** suggested
+**Effort:** trivial
+**Found:** 2026-12-22, QML review
+**Related:** BUG-038
+
+Six ids are assigned and never referenced in code (some appear in comments
+only): `frame` (`Main.qml:186`), `sortButton` (`Main.qml:472`), `presetField`
+(`Main.qml:784`), `entry` (`PanelMenu.qml:136`), `lever` (`SlideSwitch.qml:63`)
+and `glyph` (`TransportGlyph.qml:13`). The last is the one that matters: the
+root's id `glyph` has the same name as the shader uniform property `glyph`
+(`TransportGlyph.qml:24`), which must keep its name because ShaderEffect binds
+uniforms by name (`transport.frag:31`). Inside the file `glyph` resolves to the
+id, so the next edit that means the uniform will get the item.
+
+**Trade-offs:** Removing them costs nothing and loses nothing except a name to
+grab later. Leaving `TransportGlyph`'s as it is keeps a trap; renaming it to
+`root` keeps an id without the clash.
+
+### IMP-017 `EntryField` outlived the filter field, and the save-preset dialog is drawn from a Controls style
+**Status:** suggested
+**Effort:** small
+**Found:** 2026-12-22, QML review
+**Related:** CHANGELOG.md ("Nothing in the window is drawn from a Qt Quick Controls style any longer"), docs/CLAUDE.md §Status
+
+Two halves of one loose end. `EntryField.qml` is the panel's own lit text
+field, written for the playlist filter (its header names the `filter` legend).
+The filter field was taken out (`Main.qml:448-451`) and `EntryField` is now
+created nowhere.
+
+Meanwhile the one place text is typed, the save-preset dialog
+(`savePresetDialog`, `Main.qml:1103-1121`), is a Controls `Dialog` with
+`standardButtons` and a Controls `TextField`, so its frame, buttons, field and
+placeholder all come from whichever Controls style is in effect. That
+contradicts the CHANGELOG line and the "nothing in the window comes from a
+desktop theme" claim in docs/CLAUDE.md, at least while the dialog is open.
+
+**Trade-offs:** Rebuilding the dialog from `PanelSection`, `PanelButton` and
+`EntryField` makes the claim true, at the cost of re-implementing focus, Enter
+and Escape handling and modality that `Dialog` gives for free (and `EntryField`
+would need an `accepted` signal). Keeping the stock dialog is cheaper, and then
+`EntryField` can be deleted and the claim narrowed to the main panel. Either
+is better than a component that looks in use and a sentence that is not quite
+true.
+
+### IMP-018 `MouseArea` where `TapHandler` fits
+**Status:** suggested
+**Effort:** small
+**Found:** 2026-12-22, QML review
+**Related:** BUG-041
+
+`PanelButton` (`PanelButton.qml:139`) and `SlideSwitch` (`SlideSwitch.qml:106`)
+use a MouseArea only for press and click; `PanelMenu` already uses TapHandler
+and HoverHandler for the same job. MouseArea takes an exclusive grab and does
+not combine well with Flickables or pointer handlers. `PanelButton`'s `pressed`
+alias (`PanelButton.qml:33`) maps onto `TapHandler.pressed`, and
+`SlideSwitch` uses only the click's x, which the tap point gives.
+
+**Trade-offs:** Handlers are the current Qt Quick idiom and behave better inside
+the settings window's ScrollView, but the swap touches two controls used all
+over the panel and needs the press and cancel behaviour rechecked by hand. The
+`Slot` MouseArea (BUG-041) is the stronger candidate for the same change, since
+there the missing cancel handling is an actual bug.
+
 ### IMP-014 `acceptance_transport`'s preroll timeout is too short for a heavily loaded machine
 **Status:** suggested
 **Effort:** trivial
