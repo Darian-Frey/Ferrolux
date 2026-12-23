@@ -11,6 +11,11 @@
 // over a *copy* of the shaders would measure whatever the copy had drifted
 // into, and would go on reporting a pass after the real display had changed.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Ferrolux
 
@@ -83,6 +88,7 @@ PanelSection {
 
     // Stereo VU: two needles, one shader instantiated per channel.
     Row {
+        id: vuRow
         anchors.fill: parent
         anchors.margins: 4
         spacing: 6
@@ -92,8 +98,10 @@ PanelSection {
             model: 2
             delegate: ShaderEffect {
                 required property int index
-                width: (meterPanel.width - 8 - 6) / 2
-                height: meterPanel.height - 8
+                // From the Row rather than from the panel less its margins
+                // and spacing written out again, which repeated them.
+                width: (vuRow.width - vuRow.spacing) / 2
+                height: vuRow.height
 
                 property real deflection: Meters.vu[index]
                 property real peakIndicator: Meters.peakIndicators[index]

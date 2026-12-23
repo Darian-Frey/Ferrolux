@@ -19,6 +19,11 @@
 // whatever has focus, which is the playlist or a fader. A global binding on
 // them would take the keyboard away from every control that needs it.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQml
 

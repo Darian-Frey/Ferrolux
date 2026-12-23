@@ -10,6 +10,11 @@
 // always expressed in source rows — the model owns play order and knows nothing
 // about what happens to be visible.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -738,11 +743,11 @@ ApplicationWindow {
                             Layout.preferredHeight: Tokens.sizeReadout
                             mark: TransportGlyph.Play
                             ink: row.selected ? Tokens.displayBg : Tokens.readout
-                            visible: isCurrent
+                            visible: row.isCurrent
                         }
                         Item {
                             Layout.preferredWidth: Tokens.sizeReadout
-                            visible: !isCurrent
+                            visible: !row.isCurrent
                         }
 
                         Readout {
@@ -770,10 +775,10 @@ ApplicationWindow {
                             // with. 3 == MetadataState::Missing, 2 == Failed.
                             colour: row.selected
                                         ? Tokens.displayBg
-                                        : (metadataState === 3 || metadataState === 2)
+                                        : (row.metadataState === 3 || row.metadataState === 2)
                                               ? Tokens.readoutFloor
                                               : Tokens.readout
-                            text: artist !== "" ? artist + " — " + title : title
+                            text: row.artist !== "" ? row.artist + " — " + row.title : row.title
                         }
                         Readout {
                             Layout.fillHeight: true
@@ -782,7 +787,7 @@ ApplicationWindow {
                             colour: row.selected ? Tokens.displayBg : Tokens.readout
                             alignment: Text.AlignRight
                             width: implicitWidth
-                            text: window.formatTime(duration)
+                            text: window.formatTime(row.duration)
                         }
                     }
                 }
@@ -957,6 +962,7 @@ ApplicationWindow {
                 Repeater {
                     model: 10
                     delegate: ColumnLayout {
+                        id: band
                         required property int index
                         spacing: Tokens.padRow
 
@@ -966,7 +972,7 @@ ApplicationWindow {
                             size: Tokens.sizeLegend
                             ghost: "-88"
                             alignment: Text.AlignRight
-                            text: eqPanel.gain(Equaliser.bands[index])
+                            text: eqPanel.gain(Equaliser.bands[band.index])
                             ground: Tokens.displayBg
                             inset: Tokens.hairline * 4
                         }
@@ -983,12 +989,12 @@ ApplicationWindow {
                             origin: 0
                             detent: 0
                             ticks: 5
-                            value: Equaliser.bands[index]
-                            onMoved: function(to) { Equaliser.setBand(index, to) }
+                            value: Equaliser.bands[band.index]
+                            onMoved: function(to) { Equaliser.setBand(band.index, to) }
                         }
                         Legend {
                             Layout.alignment: Qt.AlignHCenter
-                            text: Equaliser.bandLabels()[index]
+                            text: Equaliser.bandLabels()[band.index]
                         }
                     }
                 }

@@ -26,6 +26,11 @@
 // chassis when grabbed would fight the movement along it that it exists to
 // report.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 Item {

@@ -14,6 +14,11 @@
 // sequences themselves are the exception and are lit, because they are what the
 // reader is looking for and a page of uniform grey is a page nobody scans.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -73,6 +78,7 @@ Window {
                             model: section.modelData.keys
 
                             delegate: RowLayout {
+                                id: key
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: Tokens.gapControl
@@ -88,11 +94,11 @@ Window {
                                     ground: Tokens.displayBg
                                     inset: Tokens.hairline * 4
                                     alignment: Text.AlignHCenter
-                                    text: modelData.seq
+                                    text: key.modelData.seq
                                 }
 
                                 Legend {
-                                    text: modelData.legend
+                                    text: key.modelData.legend
                                     Layout.fillWidth: true
                                 }
                             }

@@ -18,6 +18,11 @@
 // menu of presets reports which one is in effect, and a lit list is how this
 // panel reports anything.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 
@@ -116,6 +121,7 @@ Popup {
             model: menu.options
 
             delegate: Rectangle {
+                id: option
                 required property int index
                 required property string modelData
 
@@ -139,15 +145,15 @@ Popup {
                     anchors.rightMargin: Tokens.gapControl
                     face: Tokens.readoutText
                     size: Tokens.sizeReadout
-                    colour: index === menu.current ? Tokens.displayBg : Tokens.readout
-                    text: modelData
+                    colour: option.index === menu.current ? Tokens.displayBg : Tokens.readout
+                    text: option.modelData
                 }
 
                 HoverHandler { id: hover }
 
                 TapHandler {
                     onTapped: {
-                        menu.chosen(index)
+                        menu.chosen(option.index)
                         menu.close()
                     }
                 }

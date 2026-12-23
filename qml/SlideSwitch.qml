@@ -25,6 +25,11 @@
 // switch is thrown to where it is wanted, and a three-position switch that
 // could only be advanced would need two throws to go back one.
 
+// Delegates here read ids from outside themselves, so they are bound to the
+// context they are created in, and their roles come only from required
+// properties. That lets the compiler resolve those lookups. IMP-015.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
 Item {

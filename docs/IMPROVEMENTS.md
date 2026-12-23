@@ -22,34 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-015 Delegates reach outer ids without `pragma ComponentBehavior: Bound`
-**Status:** suggested
-**Effort:** small
-**Found:** 2026-12-22, QML review (the Qt Company's `qt-qml-review` skill)
-**Related:** BUG-034, BUG-044
-
-Delegates in seven files read ids from outside the delegate, and their model
-roles unqualified, without declaring `pragma ComponentBehavior: Bound`:
-`Main.qml` (the playlist delegate from line 591 reads `window`, `list` and
-roles such as `isCurrent`, `artist`, `title`, `duration`; the equaliser
-Repeater from line 909 reads `eqPanel`), `KeyGuide.qml:73` (an inner delegate
-reads the outer delegate's id), `PanelMenu.qml:122-151` (`menu.*`),
-`SlideSwitch.qml:98`, `Shortcuts.qml:141`, `MeterDisplay.qml:95-96` and
-`Slot.qml:159-171`. Without the pragma these lookups go through the dynamic
-context, so the QML compiler cannot compile them, and they make up most of the
-130 "Unqualified access" warnings qmllint reports. Most of these delegates
-already declare `required` properties, so the change is mostly adding the
-pragma and qualifying role reads through the delegate's id.
-
-In `MeterDisplay.qml` the VU delegate also sizes itself from `meterPanel`
-minus literal margins (8, 6) that repeat `anchors.margins: 4` and `spacing: 6`;
-sizing from the Row would remove that duplication at the same time.
-
-**Trade-offs:** Bound scope turns some lookups that work today into errors, so
-every delegate in those files has to be checked, not just the ones named here;
-the gain is compiled bindings and a qmllint run quiet enough to notice real
-warnings in. Nothing user-visible changes either way.
-
 ### IMP-016 Unused ids, one of which hides a shader property
 **Status:** suggested
 **Effort:** trivial
@@ -219,6 +191,64 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-015 Delegates reach outer ids without `pragma ComponentBehavior: Bound`
+**Status:** applied
+**Effort:** small
+**Found:** 2026-12-22, QML review (the Qt Company's `qt-qml-review` skill)
+**Related:** BUG-034, BUG-044
+
+Delegates in seven files read ids from outside the delegate, and their model
+roles unqualified, without declaring `pragma ComponentBehavior: Bound`:
+`Main.qml` (the playlist delegate from line 591 reads `window`, `list` and
+roles such as `isCurrent`, `artist`, `title`, `duration`; the equaliser
+Repeater from line 909 reads `eqPanel`), `KeyGuide.qml:73` (an inner delegate
+reads the outer delegate's id), `PanelMenu.qml:122-151` (`menu.*`),
+`SlideSwitch.qml:98`, `Shortcuts.qml:141`, `MeterDisplay.qml:95-96` and
+`Slot.qml:159-171`. Without the pragma these lookups go through the dynamic
+context, so the QML compiler cannot compile them, and they make up most of the
+130 "Unqualified access" warnings qmllint reports. Most of these delegates
+already declare `required` properties, so the change is mostly adding the
+pragma and qualifying role reads through the delegate's id.
+
+In `MeterDisplay.qml` the VU delegate also sizes itself from `meterPanel`
+minus literal margins (8, 6) that repeat `anchors.margins: 4` and `spacing: 6`;
+sizing from the Row would remove that duplication at the same time.
+
+**Trade-offs:** Bound scope turns some lookups that work today into errors, so
+every delegate in those files has to be checked, not just the ones named here;
+the gain is compiled bindings and a qmllint run quiet enough to notice real
+warnings in. Nothing user-visible changes either way.
+
+**Applied 2026-12-23**, in eight files rather than seven: `SettingsWindow.qml`
+has a delegate too and takes the pragma with the rest. Each file now declares
+`pragma ComponentBehavior: Bound`, and every role a nested item reads goes
+through its delegate's id: `row.` for the playlist's `isCurrent`,
+`metadataState`, `artist`, `title` and `duration`; a new `band` id for the
+equaliser's `index`; `key` in `KeyGuide.qml`; `option` in `PanelMenu.qml`. The
+VU delegate in `MeterDisplay.qml` now sizes itself from the Row
+(`(vuRow.width - vuRow.spacing) / 2` and `vuRow.height`), which is the same
+size without the margins and spacing written out a second time.
+
+One claim above was wrong. The pragma's lookups were 24 of the 133
+"Unqualified access" warnings, not most of them: the other 107 are the seven
+objects `main.cpp` sets with `setContextProperty` (`Engine`, `Playlist`,
+`PlaylistView`, `Equaliser`, `Meters`, `Theme`, `Visuals`). A context property
+is unqualified to qmllint and to the compiler whatever the delegates declare;
+only registering those objects as QML singletons would change that.
+
+qmllint went from 133 unqualified accesses to 109, all 24 of the delegates' gone
+and none left that is not a context property, and from 423 warnings in all to
+405 with no new kind of warning. The build is clean and all eight CTest suites
+pass, and the application runs offscreen with a playlist loaded and reports no
+QML error. That run does instantiate the delegates: with one role read put back
+as `model.isCurrent`, which Bound forbids, it reported `ReferenceError: model
+is not defined` at once. Nothing user-visible changes, as the trade-off said.
+Tried by hand on 2026-12-23 in the debug build with eight fixture tracks: the
+playlist's mark, text and durations, selection and dragging, the equaliser's
+readouts, sliders and labels, the VU meters, the preset menu, the key guide,
+the settings window's theme buttons and the shortcuts all behave as before,
+and the session printed no QML error.
 
 ### IMP-010 `platform/` has four classes and no automated coverage
 **Status:** applied
