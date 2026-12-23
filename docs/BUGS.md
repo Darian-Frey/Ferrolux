@@ -57,25 +57,6 @@ off the lower the row.
 
 Proposed fix: one row-pitch property on `list`, used by both.
 
-### BUG-040 Vertical sliders draw the lever half a lever-height below its value
-**Status:** open
-**Severity:** medium
-**Found:** 2026-12-22, QML review
-
-For a vertical `Slot` the lever's `y` is
-`(1 - fraction) * travelLength + thumbHeight / 2` and its height
-`thumbHeight * 2` (`Slot.qml:179-182`), so its centre is at
-`(1 - f) * travelLength + 1.5 * thumbHeight`. The press mapping
-(`Slot.qml:218-220`) and the tick marks (`Slot.qml:169-170`) both place value f
-at `thumbHeight + (1 - f) * travelLength`. The lever therefore sits
-`thumbHeight / 2` below its tick and below the point that was grabbed, which is
-what the comment at `Slot.qml:215-217` says cannot happen; at f = 0 its lower
-edge overhangs the slot. Horizontal slots are consistent. Vertical slots are
-the equaliser bands and the other faders in `Main.qml` (around lines 884 and
-923).
-
-Proposed fix: drop the `+ Tokens.thumbHeight / 2` term.
-
 ### BUG-041 A cancelled slider drag never emits `released`
 **Status:** open
 **Severity:** medium
@@ -143,6 +124,82 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-045 Pressing a slider's lever off-centre makes the lever jump to centre under the pointer
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-23, by hand, trying BUG-040's fix
+**Fixed:** 2026-12-23
+**Related:** BUG-040, BUG-041, BUG-009
+
+Every press on a `Slot` sets the value to the pointer (`onPressed` calls
+`report(mouse.x, mouse.y)`), and the lever then centres on that value. That is
+right for a press on the slot away from the lever, which should jump the lever
+to the click. A press on the lever itself takes the same path, so a lever
+grabbed anywhere but its exact centre jumps by up to half its length to put its
+centre under the pointer, and the drag carries on from there. The comment above
+`report()` (`Slot.qml`, "whatever point was grabbed stays under it") claims the
+opposite and is true only for the centre. It affects every slider on both axes;
+it was noticed on the equaliser bands because BUG-040's fix made a centre press
+stable for the first time on vertical slots.
+
+**Fixed** in `Slot.qml`'s MouseArea. A press that lands on the lever no longer
+reports a value: it records `grabOffset`, how far along the slot the pointer is
+from the lever's centre, and the drag reports the pointer less that offset, so
+the grabbed point stays under the pointer. A press on the slot away from the
+lever sets `grabOffset` to zero and jumps the lever to the click, as before.
+`released` is still emitted on every release, so a press on the lever with no
+movement still ends in the caller's release policy (for the position bar, a
+seek to where the lever already is).
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and a simulation of press and
+drag over the lever geometry and `report` as written, on both axes, grabbing
+the lever at five points from near one end to near the other and dragging by
+nothing, forward and back, kept the grabbed point under the pointer in 3 of 15
+cases per axis before (the centre grabs only) and 15 of 15 after, while a press
+on the slot away from the lever still jumps the lever there. Then by hand on
+2026-12-23, in the debug build with twelve fixture tracks: levers grabbed near
+either end, on the equaliser bands, volume, balance and the position bar, stay
+put on press and follow the pointer through a drag, and a click on the slot
+away from the lever jumps it there.
+
+### BUG-040 Vertical sliders draw the lever half a lever-height below its value
+**Status:** fixed
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+
+For a vertical `Slot` the lever's `y` is
+`(1 - fraction) * travelLength + thumbHeight / 2` and its height
+`thumbHeight * 2` (`Slot.qml:179-182`), so its centre is at
+`(1 - f) * travelLength + 1.5 * thumbHeight`. The press mapping
+(`Slot.qml:218-220`) and the tick marks (`Slot.qml:169-170`) both place value f
+at `thumbHeight + (1 - f) * travelLength`. The lever therefore sits
+`thumbHeight / 2` below its tick and below the point that was grabbed, which is
+what the comment at `Slot.qml:215-217` says cannot happen; at f = 0 its lower
+edge overhangs the slot. Horizontal slots are consistent. Vertical slots are
+the equaliser bands and the other faders in `Main.qml` (around lines 884 and
+923).
+
+Proposed fix: drop the `+ Tokens.thumbHeight / 2` term.
+
+**Fixed** as proposed: the `+ Tokens.thumbHeight / 2` term is gone, so the
+lever's `y` is `(1 - fraction) * travelLength` and its centre lands on
+`thumbHeight + (1 - fraction) * travelLength`, where the ticks and the press
+mapping put the value. At f = 0 its lower edge is now the slot's lower edge.
+The term arrived with the travel-length maths and the ticks in `f2c600a` and
+was never consistent with them. Horizontal slots were already right and are
+unchanged.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and the vertical geometry,
+checked over every 1% of travel, went from the lever's centre sitting up to
+half a thumb-height off its tick, overhanging the slot by the same, and moving
+by the same when its centre was pressed, to none of the three. Then by hand on
+2026-12-23, in the debug build with twelve fixture tracks: at flat each
+equaliser band's lever sits centred on its middle tick, and at either end it
+stops flush with the slot. Trying it turned up BUG-045, fixed alongside.
 
 ### BUG-037 Home or End on an empty playlist selects rows that do not exist
 **Status:** fixed

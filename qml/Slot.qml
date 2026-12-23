@@ -176,7 +176,11 @@ Item {
         id: lever
         x: slot.vertical ? (slot.width - width) / 2
                          : slot.fraction * (slot.width - Tokens.thumbWidth)
-        y: slot.vertical ? (1 - slot.fraction) * slot.travelLength + Tokens.thumbHeight / 2
+        // Its centre at `thumbHeight + (1 - fraction) * travelLength`, the
+        // point the press mapping and the ticks both give the value. A further
+        // half thumb-height here put the lever below its tick and below the
+        // point that was grabbed, overhanging the slot at the bottom (BUG-040).
+        y: slot.vertical ? (1 - slot.fraction) * slot.travelLength
                          : (slot.height - height) / 2
         width: slot.vertical ? Tokens.thumbWidth : Tokens.thumbWidth
         height: Tokens.thumbHeight * 2
@@ -211,10 +215,23 @@ Item {
         anchors.fill: parent
         enabled: slot.enabled
 
+        // How far along the slot the pointer was from the lever's centre when
+        // the lever itself was pressed. A drag keeps that distance, so the point
+        // that was grabbed stays under the pointer; a press on the slot away
+        // from the lever has none, and the lever jumps to the click. Before
+        // this, a press on the lever was treated as a click on the slot, and an
+        // off-centre grab jumped the lever to centre on the pointer (BUG-045).
+        property real grabOffset: 0
+
+        function overLever(x, y) {
+            return x >= lever.x && x <= lever.x + lever.width
+                && y >= lever.y && y <= lever.y + lever.height
+        }
+
         function report(x, y) {
-            // The lever's centre follows the cursor, so whatever point was
-            // grabbed stays under it. Measured from the item's edge instead,
-            // the lever would jump by half its length on the first press.
+            // The lever's centre follows the cursor, less `grabOffset`.
+            // Measured from the item's edge instead, the lever would jump by
+            // half its length on the first press.
             const along = slot.vertical
                         ? 1 - (y - Tokens.thumbHeight) / slot.travelLength
                         : (x - Tokens.thumbWidth / 2) / (slot.width - Tokens.thumbWidth)
@@ -231,9 +248,21 @@ Item {
         // rather than two unrelated ones.
         onPressed: function(mouse) {
             slot.forceActiveFocus(Qt.MouseFocusReason)
+            if (overLever(mouse.x, mouse.y)) {
+                // Taking hold of the lever is not a request for a new value.
+                grabOffset = slot.vertical ? mouse.y - (lever.y + lever.height / 2)
+                                           : mouse.x - (lever.x + lever.width / 2)
+                return
+            }
+            grabOffset = 0
             report(mouse.x, mouse.y)
         }
-        onPositionChanged: function(mouse) { if (pressed) report(mouse.x, mouse.y) }
+        onPositionChanged: function(mouse) {
+            if (!pressed)
+                return
+            report(slot.vertical ? mouse.x : mouse.x - grabOffset,
+                   slot.vertical ? mouse.y - grabOffset : mouse.y)
+        }
         onReleased: slot.released()
     }
 }
