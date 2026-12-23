@@ -192,15 +192,18 @@ Rectangle {
             id: albumReadout
             anchors.left: parent.left
 
-            // Up to the format field normally, and up to the counter when an
-            // error has taken this line — because the format field is hidden in
-            // that case, and an invisible item still holds its anchor. The
-            // message was being elided to leave room for a field that is not
-            // drawn: "A preset needs a name without a slash in it." arrived as
-            // "A preset needs a name without a …", cut off before the part that
-            // says what to do about it.
-            anchors.right: display.error !== "" ? counterReadout.left
-                                                : formatReadout.left
+            // Up to the format field while it is drawn, and up to the counter
+            // whenever it is not, because an invisible item still holds its
+            // anchor. The field is hidden when an error has taken this line and
+            // when the pipeline has not reported a format yet. Keyed on the
+            // error alone, only the first was handled: an error message was
+            // being elided to leave room for a field that is not drawn ("A
+            // preset needs a name without a slash in it." arrived as "A preset
+            // needs a name without a …"), and that was fixed, but an album was
+            // still cut short at the middle of the line before a track's format
+            // was known (BUG-042).
+            anchors.right: formatReadout.visible ? formatReadout.left
+                                                 : counterReadout.left
             anchors.rightMargin: Tokens.gapControl
             height: implicitHeight
             face: Tokens.readoutText

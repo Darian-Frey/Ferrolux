@@ -26,22 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-042 The album field stops at the format field even when it is not drawn
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-
-The comment at `DisplayPanel.qml:195-201` describes fixing the album being cut
-short beside a hidden field, but only the error case was fixed: `albumReadout`
-anchors to `counterReadout.left` only while an error is showing
-(`DisplayPanel.qml:202`). `formatReadout` is also hidden when there is no error
-and `display.format` is empty (`DisplayPanel.qml:232`), and it stays
-horizontally centred (`DisplayPanel.qml:220`). In that state the album is
-elided at the centre of the line, next to a field that is not there.
-
-Proposed fix: choose the anchor from `formatReadout.visible` rather than from
-the error string.
-
 ### BUG-043 Some settings show values wider than their unlit cells
 **Status:** open
 **Severity:** low
@@ -76,6 +60,39 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-042 The album field stops at the format field even when it is not drawn
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+
+The comment at `DisplayPanel.qml:195-201` describes fixing the album being cut
+short beside a hidden field, but only the error case was fixed: `albumReadout`
+anchors to `counterReadout.left` only while an error is showing
+(`DisplayPanel.qml:202`). `formatReadout` is also hidden when there is no error
+and `display.format` is empty (`DisplayPanel.qml:232`), and it stays
+horizontally centred (`DisplayPanel.qml:220`). In that state the album is
+elided at the centre of the line, next to a field that is not there.
+
+Proposed fix: choose the anchor from `formatReadout.visible` rather than from
+the error string.
+
+**Fixed** as proposed: `albumReadout` now anchors to `formatReadout.left` while
+the format field is visible and to `counterReadout.left` whenever it is not,
+which covers both ways the field is hidden. The format is empty whenever a new
+source has been loaded and the pipeline has not yet reported a rate, channels,
+codec or bitrate for it (`Engine.cpp`, where the per-stream state is cleared),
+so the fault showed before playback and briefly at each track change.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and over the four states of
+the line (an error or not, a format or not) the album ran up to a field that
+was not drawn in one before the change and in none after. Then by hand on
+2026-12-23, in the debug build with the fixture tracks and one tagged with a
+long album name: the album stops before the format field while it is drawn,
+runs on towards the counter when it is not, and an error message still takes
+the whole line.
 
 ### BUG-039 The playlist drop indicator assumes 24 px rows
 **Status:** fixed
