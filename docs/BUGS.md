@@ -26,23 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-043 Some settings show values wider than their unlit cells
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-
-`SettingRow`'s unlit "ghost" digits are built from `places` and the sign only
-(`SettingRow.qml:67`): `88` for integers, otherwise `8.` followed by `places`
-eights. They ignore how many integer digits the range needs. "cap fall" (2 to
-60, one place, `SettingsWindow.qml:158`) shows `60.0` over `8.8`; "0 VU at"
-(-30 to 0, `SettingsWindow.qml:128`) shows `-30.0` over `-8.8`. With the field
-right-aligned the live digits overhang the cells, against the fixed-cell
-promise at `SettingRow.qml:11-13` and `62-65`, and the live layer's elide
-(`Readout.qml:107`) can clip the number.
-
-Proposed fix: take the integer digit count from
-`Math.max(Math.abs(from), Math.abs(to))`.
-
 ### BUG-044 Preset names that look like markup are shown as rich text
 **Status:** open
 **Severity:** low
@@ -60,6 +43,41 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-043 Some settings show values wider than their unlit cells
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+
+`SettingRow`'s unlit "ghost" digits are built from `places` and the sign only
+(`SettingRow.qml:67`): `88` for integers, otherwise `8.` followed by `places`
+eights. They ignore how many integer digits the range needs. "cap fall" (2 to
+60, one place, `SettingsWindow.qml:158`) shows `60.0` over `8.8`; "0 VU at"
+(-30 to 0, `SettingsWindow.qml:128`) shows `-30.0` over `-8.8`. With the field
+right-aligned the live digits overhang the cells, against the fixed-cell
+promise at `SettingRow.qml:11-13` and `62-65`, and the live layer's elide
+(`Readout.qml:107`) can clip the number.
+
+Proposed fix: take the integer digit count from
+`Math.max(Math.abs(from), Math.abs(to))`.
+
+**Fixed** as proposed, with one refinement: the integer cells are counted
+from `Math.max(Math.abs(from), Math.abs(to))` as it will be printed
+(`toFixed(places)`), so a range ending at 9.96 with one place gets the two
+cells that "10.0" needs. Counts keep at least two cells, as before. Only the
+two rows named above change: "0 VU at" is now `-88.8` and "cap fall" `88.8`;
+every other row's ghost is the same string as before. In DSEG7 Classic the
+decimal point takes no width, so each extra digit is a whole cell, and the
+widest ghost (35.9 px at scale 1) still fits its field's 51 px.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and, measuring with the
+font's own advance widths, the widest value each of the eleven rows can show
+overhung its ghost in two rows before the change and in none after. Then by
+hand on 2026-12-23, in the debug build: "0 VU at" at -30.0 and "cap fall" at
+60.0 sit exactly in their cells, a value under ten leaves the leftmost cell
+unlit, and the other rows are unchanged.
 
 ### BUG-042 The album field stops at the format field even when it is not drawn
 **Status:** fixed

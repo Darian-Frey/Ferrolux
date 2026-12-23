@@ -32,13 +32,12 @@
 > which asks whether a viewer reads the panel as photographed hardware, and is
 > a judgement for the author rather than a measurement.
 >
-> **Two open bugs** and seven suggested improvements. Forty-five found,
-> forty-two fixed, one won't-fix upstream — BUG-006, a GStreamer defect
-> D-006 commits the project to working around — and two open: BUG-043
-> and BUG-044, from a QML review on 2026-12-22, not yet reproduced in
-> the running application. BUG-036, the serious one (remove after a sort, undo
+> **One open bug** and seven suggested improvements. Forty-five found,
+> forty-three fixed, one won't-fix upstream — BUG-006, a GStreamer defect
+> D-006 commits the project to working around — and one open: BUG-044, from a
+> QML review on 2026-12-22, not yet reproduced in the running application. BUG-036, the serious one (remove after a sort, undo
 > or load deleted tracks nobody had selected), BUG-034, BUG-035 and BUG-037 were
-> fixed the same day, and BUG-038 to BUG-042 the day after with BUG-045, found
+> fixed the same day, and BUG-038 to BUG-043 the day after with BUG-045, found
 > while trying BUG-040 by hand. BUG-027 closed after the
 > release: the next source is now rehearsed on a throwaway pipeline before the
 > handover is armed, so a file that will not decode can no longer cost the

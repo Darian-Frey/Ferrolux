@@ -64,7 +64,19 @@ RowLayout {
         // the reading is one character wider than the ghost it is meant to sit
         // inside and the field it belongs to stops being a field.
         readonly property string sign: row.from < 0 ? "-" : ""
-        ghost: sign + (row.places === 0 ? "88" : "8." + "8".repeat(row.places))
+
+        // As many integer cells as the widest value in the range needs, taken
+        // from that value as it will be printed, so a range ending at 9.96 with
+        // one place is given the two cells that "10.0" takes. Two at least for
+        // a count, as before. The cells were fixed at one, which put "60.0"
+        // over "8.8" and "-30.0" over "-8.8" (BUG-043).
+        readonly property int wholeCells: {
+            const widest = Math.max(Math.abs(row.from), Math.abs(row.to))
+            const digits = widest.toFixed(row.places).split(".")[0].length
+            return row.places === 0 ? Math.max(2, digits) : digits
+        }
+        ghost: sign + "8".repeat(wholeCells)
+               + (row.places === 0 ? "" : "." + "8".repeat(row.places))
         text: row.value.toFixed(row.places)
     }
 }
