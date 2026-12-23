@@ -107,11 +107,19 @@ Item {
         }
     }
 
-    MouseArea {
+    // Over the track only, as the MouseArea was, so a click on a printed mark
+    // below it throws nothing. A TapHandler, WithinBounds, for the reasons
+    // PanelButton gives; the tap point is in this item's coordinates, which
+    // are the track's. IMP-018.
+    Item {
         anchors.fill: track
-        onClicked: function(mouse) {
-            const at = Math.floor(mouse.x / switchControl.detentWidth)
-            switchControl.thrown(Math.max(0, Math.min(switchControl.count - 1, at)))
+
+        TapHandler {
+            gesturePolicy: TapHandler.WithinBounds
+            onTapped: function(eventPoint) {
+                const at = Math.floor(eventPoint.position.x / switchControl.detentWidth)
+                switchControl.thrown(Math.max(0, Math.min(switchControl.count - 1, at)))
+            }
         }
     }
 }

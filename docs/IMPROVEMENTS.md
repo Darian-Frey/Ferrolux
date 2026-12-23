@@ -22,25 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-018 `MouseArea` where `TapHandler` fits
-**Status:** suggested
-**Effort:** small
-**Found:** 2026-12-22, QML review
-**Related:** BUG-041
-
-`PanelButton` (`PanelButton.qml:139`) and `SlideSwitch` (`SlideSwitch.qml:106`)
-use a MouseArea only for press and click; `PanelMenu` already uses TapHandler
-and HoverHandler for the same job. MouseArea takes an exclusive grab and does
-not combine well with Flickables or pointer handlers. `PanelButton`'s `pressed`
-alias (`PanelButton.qml:33`) maps onto `TapHandler.pressed`, and
-`SlideSwitch` uses only the click's x, which the tap point gives.
-
-**Trade-offs:** Handlers are the current Qt Quick idiom and behave better inside
-the settings window's ScrollView, but the swap touches two controls used all
-over the panel and needs the press and cancel behaviour rechecked by hand. The
-`Slot` MouseArea (BUG-041) is the stronger candidate for the same change, since
-there the missing cancel handling is an actual bug.
-
 ### IMP-014 `acceptance_transport`'s preroll timeout is too short for a heavily loaded machine
 **Status:** suggested
 **Effort:** trivial
@@ -146,6 +127,70 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-018 `MouseArea` where `TapHandler` fits
+**Status:** applied
+**Effort:** small
+**Found:** 2026-12-22, QML review
+**Related:** BUG-041
+
+`PanelButton` (`PanelButton.qml:139`) and `SlideSwitch` (`SlideSwitch.qml:106`)
+use a MouseArea only for press and click; `PanelMenu` already uses TapHandler
+and HoverHandler for the same job. MouseArea takes an exclusive grab and does
+not combine well with Flickables or pointer handlers. `PanelButton`'s `pressed`
+alias (`PanelButton.qml:33`) maps onto `TapHandler.pressed`, and
+`SlideSwitch` uses only the click's x, which the tap point gives.
+
+**Trade-offs:** Handlers are the current Qt Quick idiom and behave better inside
+the settings window's ScrollView, but the swap touches two controls used all
+over the panel and needs the press and cancel behaviour rechecked by hand. The
+`Slot` MouseArea (BUG-041) is the stronger candidate for the same change, since
+there the missing cancel handling is an actual bug.
+
+**Applied 2026-12-23**, to the two controls the entry names. `PanelButton` and
+`SlideSwitch` now use a `TapHandler`, and `pressed` still aliases onto it.
+`SlideSwitch` reads the tap point from `eventPoint.position`, inside an item
+that fills the track, so a click on the printed marks below it still throws
+nothing. `Slot` keeps its MouseArea: BUG-041 gave it the cancel handling it
+lacked, and it needs drag, not taps. The playlist's and the meter's
+MouseAreas were outside this entry and are unchanged.
+
+Two things the swap could have broken were measured against Qt 6.4.2 before
+relying on them, with a small offscreen harness that sends mouse events, first
+to bare handlers and then to the real components loaded from the module:
+
+- **A long hold.** The documentation says a press held past
+  `longPressThreshold` reports `longPressed` instead of a tap. In 6.4 it still
+  reports `tapped` (and `longPressed` as well), so a held button still clicks,
+  as it did under MouseArea. Setting the threshold to 0, the obvious way to
+  switch long-press off, makes every press a long press and no press a tap, so
+  the comment on the handler says to leave it alone.
+- **Leaving the button.** Under the default `DragThreshold`, a pointer that
+  leaves in one large step, as a quick flick does, was never seen to leave: the
+  face stayed down after the release, and the next hover over the button
+  reported a click nobody made. Under `WithinBounds` the press lets go the
+  moment the pointer leaves, nothing stays down, and no click follows, in
+  steps or in one jump. Both controls use `WithinBounds`.
+
+That gives up the passive grab the trade-off counted in the handler's favour,
+since `WithinBounds` takes the exclusive grab while the pointer is inside. A
+Flickable can still take a drag from it, as it could from the MouseArea, so
+the settings window's ScrollView behaves as before rather than better. One
+difference from MouseArea remains, and it is the usual one for a button: a
+press that slides off and back before the release is not a click.
+
+With the real components: a quick click, a 1.5 s hold and an 8 px wobble each
+click once and leave the face up; a release off the button does not click and
+leaves nothing pressed; the switch throws to the third clicked. The build is
+clean, all eight CTest suites pass, qmllint gives the same 405 warnings, and
+the application runs with a playlist loaded and reports no QML error.
+
+Tried by hand on 2026-12-23 in the debug build: buttons click and spring back,
+a two-second hold still clicks, sliding off or flicking off a button cancels
+the press with nothing left down and no click on hovering back, the settings
+window's theme buttons work and it still scrolls, and both slide switches throw
+to the position clicked, including from `one` straight back to `off`, while a
+click on the printed marks does nothing. The session printed no QML error.
 
 ### IMP-017 `EntryField` outlived the filter field, and the save-preset dialog is drawn from a Controls style
 **Status:** applied

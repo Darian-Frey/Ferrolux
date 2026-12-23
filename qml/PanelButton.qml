@@ -143,9 +143,18 @@ Item {
         }
     }
 
-    MouseArea {
+    // A handler rather than a MouseArea, as PanelMenu's options are. A press
+    // held past the long-press time still counts as a click in Qt 6.4, as it
+    // did under MouseArea; leave longPressThreshold alone, because at 0 no
+    // press is ever a tap. WithinBounds, not the default DragThreshold: under
+    // DragThreshold a pointer that leaves the button in one large step (a
+    // quick flick does) is never seen to leave, so the face stays down after
+    // the release and the next hover over it reports a click nobody made.
+    // WithinBounds lets the press go the moment the pointer leaves, so
+    // sliding off is how a press is backed out of. IMP-018.
+    TapHandler {
         id: tap
-        anchors.fill: parent
-        onClicked: control.clicked()
+        gesturePolicy: TapHandler.WithinBounds
+        onTapped: control.clicked()
     }
 }
