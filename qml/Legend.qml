@@ -26,4 +26,8 @@ Text {
     // correct only at the size it was drawn for; hinted text is that in
     // miniature.
     verticalAlignment: Text.AlignVCenter
+
+    // Silkscreen is printed as it is written, whatever the string looks like.
+    // See Readout's live layer and BUG-044.
+    textFormat: Text.PlainText
 }

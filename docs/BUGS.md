@@ -19,17 +19,15 @@ are mirrored here with a link back to the issue.
 
 ## Open
 
-Found together on 2026-12-22 by a read-only review of `qml/` (the Qt Company's
-`qt-qml-review` skill: its linter, qmllint, and three review passes over the
-code). None has been reproduced in the running application yet; each was found
-by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
-the source by hand. Severity is a first estimate, to be revised when each is
-reproduced.
+*None.*
+
+## Fixed
 
 ### BUG-044 Preset names that look like markup are shown as rich text
-**Status:** open
+**Status:** fixed
 **Severity:** low
 **Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
 **Related:** AV-009
 
 Neither text layer in `Readout.qml` (from line 93) nor `Legend.qml` sets
@@ -42,7 +40,24 @@ would be drawn bold, and rich text does not elide the same way.
 Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
-## Fixed
+**Fixed** as proposed: both of `Readout`'s layers and `Legend` set
+`textFormat: Text.PlainText`. The fault was wider than presets: the title,
+artist and album on the display and in the playlist come from a file's tags and
+are also drawn by `Readout`, so a tag that looked like markup was rendered as
+rich text too. No string in the QML or the C++ relied on markup or HTML
+entities, so nothing the panel prints itself changes. The two other `Text`
+items (`EntryField`'s placeholder and `MeterDisplay`'s mode name) show only
+the application's own words and are left as they are.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and a search of the QML and
+C++ found no string that depended on rich text. Then by hand on 2026-12-23, in
+the debug build with a track whose title, artist and album tags were written as
+markup (`<b>Bold</b> title`, `<i>Italic</i> artist`, `Rock &amp; Roll
+<u>underlined</u>`): the playlist row and the display print the tags exactly as
+written, with no bold, italic or underline and the entity left unexpanded, a
+preset saved as `<b>loud` reads as typed in the preset menu, and everything
+else on the panel is unchanged.
 
 ### BUG-043 Some settings show values wider than their unlit cells
 **Status:** fixed

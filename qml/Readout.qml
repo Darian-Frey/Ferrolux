@@ -83,6 +83,7 @@ Item {
         anchors.margins: readout.inset
         visible: readout.ghost !== ""
         text: readout.ghost
+        textFormat: Text.PlainText
         color: readout.ghostColour
         horizontalAlignment: readout.alignment
         verticalAlignment: Text.AlignVCenter
@@ -95,6 +96,14 @@ Item {
         anchors.fill: parent
         anchors.margins: readout.inset
         text: readout.text
+
+        // Plain, never Text.AutoText. What a readout prints is often not the
+        // panel's own words: a track's title, artist and album come from its
+        // tags, and a preset's name was typed by the user. AutoText draws
+        // anything that looks like markup as rich text, so a preset called
+        // "<b>loud" was printed bold, and rich text does not elide like plain
+        // text does (BUG-044). A lamp shows the characters it is given.
+        textFormat: Text.PlainText
         color: readout.colour
         horizontalAlignment: readout.alignment
         verticalAlignment: Text.AlignVCenter
