@@ -395,6 +395,7 @@ ApplicationWindow {
                     TransportGlyph { anchors.fill: parent; mark: TransportGlyph.Previous }
                 }
                 PanelButton {
+                    id: playButton
                     Layout.fillWidth: true
                     Layout.preferredHeight: Tokens.controlHeight
                     activated: window.stateNames[Engine.state] === "Playing"
@@ -405,11 +406,13 @@ ApplicationWindow {
                         // On an amber face the mark is printed in the darkest of the
                         // readout ambers rather than in `ink`: black on amber reads
                         // as a hole punched in the lamp, where the deeper amber
-                        // reads as ink on a lit surface.
-                        ink: parent.activated ? Tokens.readoutFloor : Tokens.ink
+                        // reads as ink on a lit surface. By id, not `parent`: see
+                        // `PanelButton.markInk`.
+                        ink: playButton.markInk
                     }
                 }
                 PanelButton {
+                    id: pauseButton
                     Layout.fillWidth: true
                     Layout.preferredHeight: Tokens.controlHeight
                     activated: window.stateNames[Engine.state] === "Paused"
@@ -417,7 +420,7 @@ ApplicationWindow {
                     TransportGlyph {
                         anchors.fill: parent
                         mark: TransportGlyph.Pause
-                        ink: parent.activated ? Tokens.readoutFloor : Tokens.ink
+                        ink: pauseButton.markInk
                     }
                 }
                 PanelButton {

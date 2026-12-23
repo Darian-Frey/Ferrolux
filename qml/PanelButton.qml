@@ -50,6 +50,13 @@ Item {
     // would separate the two.
     default property alias mark: holder.data
 
+    // The colour a mark on this face is printed in: `ink`, or on an activated
+    // face the deepest readout amber, for the reason given at `text`. The
+    // legend uses it, and a drawn mark should too. A mark has to name its
+    // button to read it, because the mark's parent is the face's `holder`, not
+    // the button (BUG-038).
+    readonly property color markInk: activated ? Tokens.readoutFloor : Tokens.ink
+
     signal clicked()
 
     implicitWidth: Math.max(Tokens.controlHeight * 2,
@@ -127,7 +134,7 @@ Item {
             anchors.centerIn: parent
             visible: control.text !== ""
             text: control.text
-            color: control.activated ? Tokens.readoutFloor : Tokens.ink
+            color: control.markInk
         }
 
         Item {

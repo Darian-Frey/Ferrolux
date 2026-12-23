@@ -26,22 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-038 The lit Play and Pause buttons never draw their glyph in the darker amber
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-
-The comment at `Main.qml:380-383` says the Play and Pause marks turn a darker
-amber on a lit face. They read `parent.activated` (`Main.qml:384`, `395`), but a
-glyph's parent is `PanelButton`'s inner `holder` item (`PanelButton.qml:51`,
-`default property alias mark: holder.data`; `holder` at `PanelButton.qml:133`),
-not the button. `holder` has no `activated` property, so the expression is
-always undefined and the glyph is always `Tokens.ink`.
-
-Proposed fix: reference the two buttons by id, or have `PanelButton` expose the
-ink colour its mark should use, as its own legend already does
-(`PanelButton.qml:130`).
-
 ### BUG-039 The playlist drop indicator assumes 24 px rows
 **Status:** open
 **Severity:** low
@@ -107,6 +91,40 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-038 The lit Play and Pause buttons never draw their glyph in the darker amber
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+
+The comment at `Main.qml:380-383` says the Play and Pause marks turn a darker
+amber on a lit face. They read `parent.activated` (`Main.qml:384`, `395`), but a
+glyph's parent is `PanelButton`'s inner `holder` item (`PanelButton.qml:51`,
+`default property alias mark: holder.data`; `holder` at `PanelButton.qml:133`),
+not the button. `holder` has no `activated` property, so the expression is
+always undefined and the glyph is always `Tokens.ink`.
+
+Proposed fix: reference the two buttons by id, or have `PanelButton` expose the
+ink colour its mark should use, as its own legend already does
+(`PanelButton.qml:130`).
+
+**Fixed** with both proposals together. `PanelButton` now exposes
+`markInk`, the ink a mark on its face is printed in (`Tokens.ink`, or
+`Tokens.readoutFloor` when activated), and its own legend reads it, so the rule
+is stated once. The Play and Pause buttons have ids, and their glyphs read
+`playButton.markInk` and `pauseButton.markInk` instead of `parent.activated`.
+No other drawn mark sits on a button that is ever activated.
+
+Verified so far: the build is clean and all eight CTest suites pass (a first
+run was stopped at its five-minute limit with no test reported failing, and a
+rerun passed in the usual 27 seconds; the cause of the stall is not known); the
+application loads offscreen with no QML warnings; and no `parent.activated`
+remains in the QML. qmllint did not flag the original fault, so it cannot
+confirm the fix. Then by hand on 2026-12-23, in the debug build with twelve
+fixture tracks: the lit Play and Pause buttons print their marks in the same
+deep amber as the lit `set` legend, each returns to `ink` when it goes dark,
+and the unlit transport buttons are unchanged.
 
 ### BUG-041 A cancelled slider drag never emits `released`
 **Status:** fixed
