@@ -22,32 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-017 `EntryField` outlived the filter field, and the save-preset dialog is drawn from a Controls style
-**Status:** suggested
-**Effort:** small
-**Found:** 2026-12-22, QML review
-**Related:** CHANGELOG.md ("Nothing in the window is drawn from a Qt Quick Controls style any longer"), docs/CLAUDE.md §Status
-
-Two halves of one loose end. `EntryField.qml` is the panel's own lit text
-field, written for the playlist filter (its header names the `filter` legend).
-The filter field was taken out (`Main.qml:448-451`) and `EntryField` is now
-created nowhere.
-
-Meanwhile the one place text is typed, the save-preset dialog
-(`savePresetDialog`, `Main.qml:1103-1121`), is a Controls `Dialog` with
-`standardButtons` and a Controls `TextField`, so its frame, buttons, field and
-placeholder all come from whichever Controls style is in effect. That
-contradicts the CHANGELOG line and the "nothing in the window comes from a
-desktop theme" claim in docs/CLAUDE.md, at least while the dialog is open.
-
-**Trade-offs:** Rebuilding the dialog from `PanelSection`, `PanelButton` and
-`EntryField` makes the claim true, at the cost of re-implementing focus, Enter
-and Escape handling and modality that `Dialog` gives for free (and `EntryField`
-would need an `accepted` signal). Keeping the stock dialog is cheaper, and then
-`EntryField` can be deleted and the claim narrowed to the main panel. Either
-is better than a component that looks in use and a sentence that is not quite
-true.
-
 ### IMP-018 `MouseArea` where `TapHandler` fits
 **Status:** suggested
 **Effort:** small
@@ -172,6 +146,63 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-017 `EntryField` outlived the filter field, and the save-preset dialog is drawn from a Controls style
+**Status:** applied
+**Effort:** small
+**Found:** 2026-12-22, QML review
+**Related:** CHANGELOG.md ("Nothing in the window is drawn from a Qt Quick Controls style any longer"), docs/CLAUDE.md §Status
+
+Two halves of one loose end. `EntryField.qml` is the panel's own lit text
+field, written for the playlist filter (its header names the `filter` legend).
+The filter field was taken out (`Main.qml:448-451`) and `EntryField` is now
+created nowhere.
+
+Meanwhile the one place text is typed, the save-preset dialog
+(`savePresetDialog`, `Main.qml:1103-1121`), is a Controls `Dialog` with
+`standardButtons` and a Controls `TextField`, so its frame, buttons, field and
+placeholder all come from whichever Controls style is in effect. That
+contradicts the CHANGELOG line and the "nothing in the window comes from a
+desktop theme" claim in docs/CLAUDE.md, at least while the dialog is open.
+
+**Trade-offs:** Rebuilding the dialog from `PanelSection`, `PanelButton` and
+`EntryField` makes the claim true, at the cost of re-implementing focus, Enter
+and Escape handling and modality that `Dialog` gives for free (and `EntryField`
+would need an `accepted` signal). Keeping the stock dialog is cheaper, and then
+`EntryField` can be deleted and the claim narrowed to the main panel. Either
+is better than a component that looks in use and a sentence that is not quite
+true.
+
+**Applied 2026-12-23**, by a third way the author chose over both of those:
+keep `Dialog` for what a dialog must get right, and replace everything it would
+draw. That is how `PanelMenu` already treats `Popup`, so the window now has one
+rule for Controls rather than two. `savePresetDialog` keeps `modal`, Escape,
+focus and centring from `Dialog`; its `header` and `footer` are `null`, its
+`background` is a raised `PanelSection`, the scrim behind it is `displayBg` at
+60% rather than the style's grey, and its content is a `Legend`, an
+`EntryField` and two `PanelButton`s, cancel and save. `standardButtons` is gone.
+`EntryField` gains an `accepted` signal for Enter and an `edit()` function,
+because focus given to its Rectangle would land on the frame and no key would
+reach the text.
+
+The layout is the dialog's child rather than its `contentItem:`. Written the
+other way, qmllint warned that the id inside it stopped the content being
+deferred. The width is `Tokens.controlHeight * 10` (340 px at scale 1, against
+the 320 literal), so it scales with the panel.
+
+Checked offscreen with the dialog opened from a temporary timer: it is 340 by
+119 and centred in the window, focus lands in the field's `TextInput`, and the
+shortcut guard reads that as typing, so the single-key shortcuts stand aside
+while a name is typed. The build is clean and all eight CTest suites pass. The
+application reports no QML error, and qmllint gives the same 405 warnings as
+before, with nothing new.
+
+Tried by hand on 2026-12-23 in the debug build: the plate, legend, lit field
+and panel buttons draw as intended over a dimmed window; the caret is in the
+field on opening and typing reaches it without firing shortcuts; Enter and
+`save` both save, Escape and `cancel` both close without saving, a name with a
+slash shows the banner, the field is empty each time it opens, and clicks
+behind the dialog do nothing. The session printed no QML error.
 
 ### IMP-016 Unused ids, one of which hides a shader property
 **Status:** applied

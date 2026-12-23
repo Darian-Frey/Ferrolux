@@ -1153,23 +1153,58 @@ ApplicationWindow {
         onAccepted: Equaliser.importEqf(selectedFile)
     }
 
+    // Controls' Dialog for what a dialog must get right — modality, focus,
+    // Escape, centring — and nothing of its look: every part it would draw
+    // from the style is replaced with the panel's own, as PanelMenu does with
+    // Popup. The scrim is a token colour too, not the style's grey. IMP-017.
     Dialog {
         id: savePresetDialog
         anchors.centerIn: parent
-        width: 320
+        width: Tokens.controlHeight * 10
         modal: true
-        title: qsTr("Save preset")
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        onOpened: { presetName.text = ""; presetName.forceActiveFocus() }
+        padding: Tokens.padSection
+
+        header: null
+        footer: null
+        background: PanelSection { recessed: false }
+        Overlay.modal: Rectangle {
+            color: Tokens.displayBg
+            opacity: 0.6
+        }
+
+        onOpened: { presetName.text = ""; presetName.edit() }
         onAccepted: {
             if (!Equaliser.saveUserPreset(presetName.text))
                 errorBanner.show(qsTr("A preset needs a name without a slash in it."))
         }
-        TextField {
-            id: presetName
+
+        // A child, not `contentItem:`, so the id inside it does not stop the
+        // content being deferred. The dialog sizes itself from its one child.
+        ColumnLayout {
             anchors.fill: parent
-            placeholderText: qsTr("Preset name")
-            onAccepted: savePresetDialog.accept()
+            spacing: Tokens.gapControl
+
+            Legend { text: qsTr("save preset") }
+
+            EntryField {
+                id: presetName
+                Layout.fillWidth: true
+                placeholder: qsTr("preset name")
+                onAccepted: savePresetDialog.accept()
+            }
+
+            RowLayout {
+                spacing: Tokens.gapControl
+                Item { Layout.fillWidth: true }
+                PanelButton {
+                    text: qsTr("cancel")
+                    onClicked: savePresetDialog.reject()
+                }
+                PanelButton {
+                    text: qsTr("save")
+                    onClicked: savePresetDialog.accept()
+                }
+            }
         }
     }
 

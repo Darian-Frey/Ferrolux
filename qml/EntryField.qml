@@ -5,7 +5,8 @@
 //
 // Text the user is entering is a value the instrument is holding, not a legend
 // naming a control, so it is lit in a well like every other value. What names
-// it — `filter` — is printed on the chassis beside it, in the ordinary way.
+// it is printed on the chassis beside it, in the ordinary way. Written for the
+// playlist filter; the save-preset dialog is where it is used now (IMP-017).
 //
 // `TextInput` rather than Controls' `TextField`: the primitive is the editing
 // behaviour, which is what is wanted, and the wrapper is a background and a
@@ -20,6 +21,13 @@ Rectangle {
 
     property alias text: input.text
     property string placeholder: ""
+
+    // Enter or Return in the field, as TextInput reports it.
+    signal accepted()
+
+    // The field is a Rectangle around the TextInput, so focus given to the
+    // field itself would land on the frame and no key would reach the text.
+    function edit() { input.forceActiveFocus() }
 
     color: Tokens.displayBg
     radius: Tokens.radiusSlot
@@ -38,6 +46,7 @@ Rectangle {
         selectionColor: Tokens.readoutFloor
         selectedTextColor: Tokens.readout
         selectByMouse: true
+        onAccepted: field.accepted()
 
         font.family: Tokens.readoutText
         font.pixelSize: Tokens.sizeReadout

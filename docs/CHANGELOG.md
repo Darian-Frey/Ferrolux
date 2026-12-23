@@ -8,6 +8,13 @@ Entries reference F-, D-, AV-, BUG- and IMP- IDs for traceability.
 
 ## [Unreleased]
 
+### Changed
+- The save-preset dialog is drawn by the panel, not by the Qt Quick Controls
+  style: a raised plate, a lit `EntryField` for the name, and `cancel` and
+  `save` panel buttons in place of the style's frame, text field and OK and
+  Cancel. `Dialog` still supplies modality, Escape, focus and centring, as
+  `Popup` does under `PanelMenu`. IMP-017.
+
 ### Fixed
 - **BUG-027 is closed.** The v1.0.0 changelog said the last of it — a next
   entry whose type is recognised and whose contents will not decode costing

@@ -119,7 +119,7 @@ Persistence had been verified by hand on 2026-09-02 and by nothing since. The ac
 - Live text filter narrows the visible rows without altering play order
 **Status:** Sort complete (Phase 2, 2026-09-02). Sort permutes the model and so changes play order; the filter is a proxy and provably does not, which is asserted directly. Filtering 20,000 rows takes under a millisecond.
 
-**The live filter has no interface as of 2026-09-04.** Its field was removed from the file toolbar at the author's request. `PlaylistFilter` is unchanged, still the model the list is bound to, and still tested — what is gone is the control that set `filterText`, so the acceptance clause above cannot currently be exercised by a user. Recorded rather than quietly left as Complete: a feature reachable only from a test is not a feature the player has. `qml/EntryField.qml` is kept for the same reason — it is the interface this clause will want back, wherever it ends up.
+**The live filter has no interface as of 2026-09-04.** Its field was removed from the file toolbar at the author's request. `PlaylistFilter` is unchanged, still the model the list is bound to, and still tested — what is gone is the control that set `filterText`, so the acceptance clause above cannot currently be exercised by a user. Recorded rather than quietly left as Complete: a feature reachable only from a test is not a feature the player has. `qml/EntryField.qml` is kept for the same reason — it is the interface this clause will want back, wherever it ends up — and since IMP-017 it is also the field in the save-preset dialog, so it is in use rather than waiting.
 
 ### F-015 Session restore
 **Priority:** Should
