@@ -139,7 +139,6 @@ Popup {
                 radius: Tokens.radiusSlot
 
                 Readout {
-                    id: entry
                     anchors.fill: parent
                     anchors.leftMargin: Tokens.gapControl
                     anchors.rightMargin: Tokens.gapControl

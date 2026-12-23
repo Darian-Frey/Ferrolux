@@ -65,7 +65,6 @@ Item {
         // because it is the same material; it slides rather than sinks, so it
         // has no travel.
         Rectangle {
-            id: lever
             x: switchControl.current * switchControl.detentWidth + Tokens.hairline
             y: Tokens.hairline
             width: switchControl.detentWidth - Tokens.hairline * 2

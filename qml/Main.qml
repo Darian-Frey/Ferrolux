@@ -187,7 +187,6 @@ ApplicationWindow {
     // clock reaches them and advancing the ballistics by the frame's own
     // elapsed time.
     FrameAnimation {
-        id: frame
         running: true
         onTriggered: {
             Engine.poll()
@@ -502,7 +501,6 @@ ApplicationWindow {
                 onClicked: Playlist.undo()
             }
             PanelButton {
-                id: sortButton
                 text: qsTr("sort")
                 enabled: Playlist.count > 1
                 onClicked: sortMenu.open()
@@ -836,7 +834,6 @@ ApplicationWindow {
             // to change it, which is what a combo box is when it is drawn as
             // hardware.
             Readout {
-                id: presetField
                 Layout.preferredWidth: Tokens.controlHeight * 4
                 Layout.preferredHeight: Tokens.controlHeight
                 face: Tokens.readoutText

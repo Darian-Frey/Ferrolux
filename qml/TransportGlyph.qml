@@ -10,7 +10,10 @@
 import QtQuick
 
 ShaderEffect {
-    id: glyph
+    // No id. The obvious one, `glyph`, is the name of the uniform below, which
+    // must keep its name because ShaderEffect binds uniforms by name; as an id
+    // it would win every lookup of `glyph` in this file, so an edit meaning the
+    // uniform would get the item. It was never used. IMP-016.
 
     // Matches the branch order in the shader. Kept as an enumeration so a
     // caller never writes the number.

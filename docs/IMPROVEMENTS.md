@@ -22,25 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-016 Unused ids, one of which hides a shader property
-**Status:** suggested
-**Effort:** trivial
-**Found:** 2026-12-22, QML review
-**Related:** BUG-038
-
-Six ids are assigned and never referenced in code (some appear in comments
-only): `frame` (`Main.qml:186`), `sortButton` (`Main.qml:472`), `presetField`
-(`Main.qml:784`), `entry` (`PanelMenu.qml:136`), `lever` (`SlideSwitch.qml:63`)
-and `glyph` (`TransportGlyph.qml:13`). The last is the one that matters: the
-root's id `glyph` has the same name as the shader uniform property `glyph`
-(`TransportGlyph.qml:24`), which must keep its name because ShaderEffect binds
-uniforms by name (`transport.frag:31`). Inside the file `glyph` resolves to the
-id, so the next edit that means the uniform will get the item.
-
-**Trade-offs:** Removing them costs nothing and loses nothing except a name to
-grab later. Leaving `TransportGlyph`'s as it is keeps a trap; renaming it to
-`root` keeps an id without the clash.
-
 ### IMP-017 `EntryField` outlived the filter field, and the save-preset dialog is drawn from a Controls style
 **Status:** suggested
 **Effort:** small
@@ -191,6 +172,40 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-016 Unused ids, one of which hides a shader property
+**Status:** applied
+**Effort:** trivial
+**Found:** 2026-12-22, QML review
+**Related:** BUG-038
+
+Six ids are assigned and never referenced in code (some appear in comments
+only): `frame` (`Main.qml:186`), `sortButton` (`Main.qml:472`), `presetField`
+(`Main.qml:784`), `entry` (`PanelMenu.qml:136`), `lever` (`SlideSwitch.qml:63`)
+and `glyph` (`TransportGlyph.qml:13`). The last is the one that matters: the
+root's id `glyph` has the same name as the shader uniform property `glyph`
+(`TransportGlyph.qml:24`), which must keep its name because ShaderEffect binds
+uniforms by name (`transport.frag:31`). Inside the file `glyph` resolves to the
+id, so the next edit that means the uniform will get the item.
+
+**Trade-offs:** Removing them costs nothing and loses nothing except a name to
+grab later. Leaving `TransportGlyph`'s as it is keeps a trap; renaming it to
+`root` keeps an id without the clash.
+
+**Applied 2026-12-23.** All six ids are removed; each was checked first and
+none is referenced from code in its own file or any other, nor named in a
+comment or another document. `TransportGlyph` keeps no id at all rather than
+taking `root`, since nothing would use that either, and a comment where the id
+was says why there is none, so the next person to reach for `glyph` is told
+what it would shadow.
+
+The build is clean and all eight CTest suites pass; the application runs
+offscreen with a playlist loaded and reports no QML error; and qmllint, which
+does not report unused ids, gives the same 405 warnings as before. Nothing
+user-visible changes. Tried by hand on 2026-12-23 in the debug build: the
+transport symbols, the lit Play and Pause marks, the shade button's arrow, the
+playlist's play mark, the preset menu, the slide switches, the sort button and
+saving a preset all behave as before, and the session printed no QML error.
 
 ### IMP-015 Delegates reach outer ids without `pragma ComponentBehavior: Bound`
 **Status:** applied
