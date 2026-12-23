@@ -603,10 +603,17 @@ ApplicationWindow {
                 // Row index the dragged selection would land before, or -1.
                 property int dropIndicator: -1
 
+                // The height of a row, and with no spacing or header the
+                // distance from one row's top to the next. The delegate, the
+                // drop maths and the drop line all use it, so the line is drawn
+                // at the gap a drop will use at every scale; it was drawn at a
+                // fixed 24 px a row, which rows are only at one (BUG-039).
+                readonly property real rowPitch: Tokens.sizeReadout * 2
+
                 Rectangle {
                     parent: list.contentItem
                     visible: list.dropIndicator >= 0
-                    y: list.dropIndicator * 24
+                    y: list.dropIndicator * list.rowPitch
                     width: list.width
                     height: 2
                     color: palette.highlight
@@ -626,7 +633,7 @@ ApplicationWindow {
                     required property int metadataState
 
                     width: ListView.view.width
-                    height: Tokens.sizeReadout * 2
+                    height: list.rowPitch
 
                     readonly property int sourceRow: PlaylistView.toSourceRow(index)
                     readonly property bool selected: window.selection.indexOf(sourceRow) >= 0
@@ -687,7 +694,7 @@ ApplicationWindow {
 
                             const inList = mapToItem(list.contentItem, mouse.x, mouse.y)
                             list.dropIndicator = Math.max(0, Math.min(Playlist.count,
-                                                          Math.round(inList.y / row.height)))
+                                                          Math.round(inList.y / list.rowPitch)))
                         }
 
                         onReleased: {

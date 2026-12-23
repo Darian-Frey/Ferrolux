@@ -26,21 +26,6 @@ by reading the code, and BUG-034, BUG-035 and BUG-040 were re-checked against
 the source by hand. Severity is a first estimate, to be revised when each is
 reproduced.
 
-### BUG-039 The playlist drop indicator assumes 24 px rows
-**Status:** open
-**Severity:** low
-**Found:** 2026-12-22, QML review
-**Related:** AV-005
-
-The drop index is computed from `row.height` (`Main.qml:650-652`), and rows are
-`Tokens.sizeReadout * 2` high (`Main.qml:601`), which scales with the window
-(`Main.qml:178`, `Tokens.qml:78/87-90/216`). The indicator line is drawn at
-`list.dropIndicator * 24` (`Main.qml:581`). At any scale where a row is not
-exactly 24 px the line is drawn away from the gap the drop will use, further
-off the lower the row.
-
-Proposed fix: one row-pitch property on `list`, used by both.
-
 ### BUG-042 The album field stops at the format field even when it is not drawn
 **Status:** open
 **Severity:** low
@@ -91,6 +76,39 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-039 The playlist drop indicator assumes 24 px rows
+**Status:** fixed
+**Severity:** low
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+**Related:** AV-005
+
+The drop index is computed from `row.height` (`Main.qml:650-652`), and rows are
+`Tokens.sizeReadout * 2` high (`Main.qml:601`), which scales with the window
+(`Main.qml:178`, `Tokens.qml:78/87-90/216`). The indicator line is drawn at
+`list.dropIndicator * 24` (`Main.qml:581`). At any scale where a row is not
+exactly 24 px the line is drawn away from the gap the drop will use, further
+off the lower the row.
+
+Proposed fix: one row-pitch property on `list`, used by both.
+
+**Fixed** as proposed: `list.rowPitch` (`Tokens.sizeReadout * 2`) is now the
+delegate's height, the divisor in the drop maths and the multiplier for the
+drop line. The fault was wider than the entry says. Both themes set
+`size-readout` to 16, so a row is 32 px at scale 1 and 24 px only at the
+smallest scale, 0.75. At the default size the line for the gap before row 10
+was drawn 2.5 rows above it. The drop itself always went to the right place;
+only the line was wrong.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and, over every scale from
+0.75 to 3.0 in steps of 0.05 and pointer positions across a twelve-row list,
+the line was drawn off the gap the drop uses in 3,623 of 3,888 positions before
+(all but gap 0 and scale 0.75, by up to 864 px) and in none after. Then by
+hand on 2026-12-23, in the debug build with twelve fixture tracks: dragging a
+row down and up, and a Shift-built range, keeps the line in the gap under the
+pointer and drops the rows there, at more than one window width.
 
 ### BUG-038 The lit Play and Pause buttons never draw their glyph in the darker amber
 **Status:** fixed
