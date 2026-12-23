@@ -66,7 +66,11 @@ Item {
     property real step: Math.abs(to - from) / 20
     property real pageStep: Math.abs(to - from) / 5
 
-    readonly property alias held: drag.pressed
+    // Not `drag.pressed`, which MouseArea clears in the course of reporting a
+    // release or a cancel. A caller that resumes its binding when `held` drops
+    // would then depend on MouseArea's internal order to see its own value in
+    // its `released` handler; `holding` drops only after `released` is emitted.
+    readonly property alias held: drag.holding
 
     // Reachable by Tab. Only the continuous controls take focus this way: the
     // buttons are all on shortcuts, and a Tab order that stops at twenty things
@@ -223,6 +227,23 @@ Item {
         // off-centre grab jumped the lever to centre on the pointer (BUG-045).
         property real grabOffset: 0
 
+        // True from a press until `released` has been emitted for it. See
+        // `held`.
+        property bool holding: false
+
+        // A release and a cancelled grab end the gesture the same way. A grab
+        // can be taken away mid-drag (by the ScrollView a settings row sits in,
+        // a lost pointer, a cancelled touch), and Qt Quick then emits
+        // `canceled` rather than `released`; handled only as the latter, a
+        // cancelled drag of the position bar snapped back without seeking
+        // (BUG-041).
+        function finish() {
+            if (!holding)
+                return
+            slot.released()
+            holding = false
+        }
+
         function overLever(x, y) {
             return x >= lever.x && x <= lever.x + lever.width
                 && y >= lever.y && y <= lever.y + lever.height
@@ -247,6 +268,7 @@ Item {
         // with the mouse and then nudging it with an arrow key is one gesture
         // rather than two unrelated ones.
         onPressed: function(mouse) {
+            holding = true
             slot.forceActiveFocus(Qt.MouseFocusReason)
             if (overLever(mouse.x, mouse.y)) {
                 // Taking hold of the lever is not a request for a new value.
@@ -263,6 +285,7 @@ Item {
             report(slot.vertical ? mouse.x : mouse.x - grabOffset,
                    slot.vertical ? mouse.y - grabOffset : mouse.y)
         }
-        onReleased: slot.released()
+        onReleased: finish()
+        onCanceled: finish()
     }
 }

@@ -84,14 +84,14 @@ across eight suites** pass in both Debug and Release.
   `Qt6::DBus` is linked by the application target alone, and none of the six is
   covered by a test suite — IMP-010
 
-**Six open bugs and seven suggested improvements.** Forty-five bugs found so
-far: thirty-eight fixed, one won't-fix upstream (BUG-006, a GStreamer defect
-D-006 commits the project to working around), and six open — BUG-038,
-BUG-039 and BUG-041 to BUG-044, found by a read-only QML review on 2026-12-22 and not yet
+**Five open bugs and seven suggested improvements.** Forty-five bugs found so
+far: thirty-nine fixed, one won't-fix upstream (BUG-006, a GStreamer defect
+D-006 commits the project to working around), and five open — BUG-038,
+BUG-039 and BUG-042 to BUG-044, found by a read-only QML review on 2026-12-22 and not yet
 reproduced in the running application. BUG-036, the serious one (remove after a
 sort, undo or load deleted tracks nobody had selected), BUG-034, BUG-035 and
-BUG-037 were fixed the same day, and BUG-040 the day after with
-BUG-045, found while trying it by hand. The same review added
+BUG-037 were fixed the same day, and BUG-040 and BUG-041 the day after with
+BUG-045, found while trying BUG-040 by hand. The same review added
 IMP-015 to IMP-018. IMP-012 remains the substantive suggestion: the gapless
 handover costs milliseconds on a streaming thread and nothing this project
 controls bounds it. Read BUGS.md before

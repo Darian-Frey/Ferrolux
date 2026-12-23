@@ -57,23 +57,6 @@ off the lower the row.
 
 Proposed fix: one row-pitch property on `list`, used by both.
 
-### BUG-041 A cancelled slider drag never emits `released`
-**Status:** open
-**Severity:** medium
-**Found:** 2026-12-22, QML review
-**Related:** BUG-009
-
-`Slot`'s MouseArea handles `onReleased` but not `onCanceled` (`Slot.qml:237`).
-When the grab is taken away mid-drag (by a Flickable, a lost mouse or a
-cancelled touch), Qt Quick emits `canceled` instead and `pressed` simply goes
-false. The position bar seeks only from `onReleased` (`Main.qml:306-329`) and
-resumes following playback when `held` drops, so a cancelled drag snaps the
-lever back without seeking. Settings rows use `Slot` inside the settings
-window's ScrollView (`SettingRow.qml:43`), where a stolen grab is most likely.
-
-Proposed fix: treat `canceled` like a release and emit `released`, or move to a
-DragHandler and emit when the grab ends.
-
 ### BUG-042 The album field stops at the format field even when it is not drawn
 **Status:** open
 **Severity:** low
@@ -124,6 +107,48 @@ Proposed fix: `textFormat: Text.PlainText` on both `Readout` layers and on
 `Legend`.
 
 ## Fixed
+
+### BUG-041 A cancelled slider drag never emits `released`
+**Status:** fixed
+**Severity:** medium
+**Found:** 2026-12-22, QML review
+**Fixed:** 2026-12-23
+**Related:** BUG-009
+
+`Slot`'s MouseArea handles `onReleased` but not `onCanceled` (`Slot.qml:237`).
+When the grab is taken away mid-drag (by a Flickable, a lost mouse or a
+cancelled touch), Qt Quick emits `canceled` instead and `pressed` simply goes
+false. The position bar seeks only from `onReleased` (`Main.qml:306-329`) and
+resumes following playback when `held` drops, so a cancelled drag snaps the
+lever back without seeking. Settings rows use `Slot` inside the settings
+window's ScrollView (`SettingRow.qml:43`), where a stolen grab is most likely.
+
+Proposed fix: treat `canceled` like a release and emit `released`, or move to a
+DragHandler and emit when the grab ends.
+
+**Fixed** with the first of the two proposals: `onCanceled` now ends the
+gesture exactly as `onReleased` does, through one `finish()` that emits
+`released`. `held` is no longer an alias of the MouseArea's `pressed`, which
+MouseArea clears while it is reporting the release or the cancel; it is a
+`holding` flag set on press and cleared only after `released` has been emitted.
+The position bar's binding therefore stays suspended through its `released`
+handler whatever order MouseArea raises its signals in, so the seek always goes
+to where the lever was dragged. `finish()` does nothing if no press is being
+held, so a cancel after a release cannot report twice.
+
+Verified so far: the build is clean and all eight CTest suites pass; the
+application loads offscreen with no QML warnings; and a simulation of the
+position bar's binding and seek over a drag that ends in a release or a cancel,
+with MouseArea clearing `pressed` before or after the signal, seeks to the
+dragged position in all four cases after the change against one before (a
+release with the signal first, the path BUG-009's fix relied on). A real
+cancelled grab could not be driven here: Qt Quick Test is not installed
+(`qml6-module-qttest`). Then by hand on 2026-12-23, in the debug build with
+twelve fixture tracks: dragging the position bar and releasing seeks to the
+point dragged to, a click on the bar seeks, the equaliser, volume and balance
+behave as before, and a settings slider dragged with the scroll wheel rolled
+mid-drag keeps the value it was dragged to. Whether that scroll took the grab
+away, and so exercised `onCanceled` itself, cannot be seen from outside.
 
 ### BUG-045 Pressing a slider's lever off-centre makes the lever jump to centre under the pointer
 **Status:** fixed
