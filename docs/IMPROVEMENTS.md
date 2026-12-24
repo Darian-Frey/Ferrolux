@@ -22,45 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-019 The C++ objects reach QML as context properties, so no tool can check a line that uses them
-**Status:** suggested
-**Effort:** medium
-**Found:** 2026-12-23, applying IMP-015
-**Related:** IMP-015, BUG-023
-
-`main.cpp:225-231` hands QML seven objects with `setContextProperty`: `Engine`,
-`Playlist`, `PlaylistView`, `Equaliser`, `Meters`, `Theme` and `Visuals`.
-`frame_bench` sets three of them (`Meters`, `Theme`, `Visuals`) the same way.
-A context property has no type that qmllint or the QML compiler can see, so
-every read of one is an "Unqualified access". After IMP-015 that is 108 of
-qmllint's 109 such warnings: `Engine` 22, `Playlist` 21, `Meters` 21,
-`Visuals` 19, `Equaliser` 17, `Theme` 6 and `PlaylistView` 2. The one left
-over is `Binding`, unresolved because `qml6-module-qtqml` is not installed.
-
-The cost is more than noise. Nothing checks a property name or a method's
-arguments on those objects before the line runs. A misspelt
-`Engine.positon` is a silent `undefined` at run time, and only on the path
-that reaches it. The bindings that read them also stay out of the compiler,
-and those are most of the panel.
-
-The fix is to register them as QML singletons under the same names:
-`QML_ELEMENT` and `QML_SINGLETON` on each class, with a static `create()`
-that returns the instance `Player` (or `main.cpp`, for `Theme` and
-`Visuals`) already owns, marked `CppOwnership`. The classes' headers join
-the `Ferrolux` module's sources so `qmltyperegistrar` can describe them. QML
-keeps reading `Engine.state`, unchanged except that it now resolves.
-`qmlRegisterSingletonInstance` would be shorter, but it is a run-time
-registration and the tools would see no more than they do now.
-
-**Trade-offs:** It touches the C++ in four modules (`core`, `library`,
-`meters` and `ui`), `main.cpp` and `frame_bench`. None of those headers
-includes anything from QtQml today, and afterwards each will. Ownership is the
-risk: a singleton the engine believes it owns is deleted twice at exit, so each
-`create()` has to set `CppOwnership`, and the exit path has to be checked
-under the debug build. Against that, qmllint stops reporting 108 lines nobody reads,
-and a wrong name on those objects becomes a build-time warning, not a value
-that is silently undefined.
-
 ### IMP-014 `acceptance_transport`'s preroll timeout is too short for a heavily loaded machine
 **Status:** suggested
 **Effort:** trivial
@@ -166,6 +127,95 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-019 The C++ objects reach QML as context properties, so no tool can check a line that uses them
+**Status:** applied
+**Effort:** medium
+**Found:** 2026-12-23, applying IMP-015
+**Related:** IMP-015, BUG-023
+
+`main.cpp:225-231` hands QML seven objects with `setContextProperty`: `Engine`,
+`Playlist`, `PlaylistView`, `Equaliser`, `Meters`, `Theme` and `Visuals`.
+`frame_bench` sets three of them (`Meters`, `Theme`, `Visuals`) the same way.
+A context property has no type that qmllint or the QML compiler can see, so
+every read of one is an "Unqualified access". After IMP-015 that is 108 of
+qmllint's 109 such warnings: `Engine` 22, `Playlist` 21, `Meters` 21,
+`Visuals` 19, `Equaliser` 17, `Theme` 6 and `PlaylistView` 2. The one left
+over is `Binding`, unresolved because `qml6-module-qtqml` is not installed.
+
+The cost is more than noise. Nothing checks a property name or a method's
+arguments on those objects before the line runs. A misspelt
+`Engine.positon` is a silent `undefined` at run time, and only on the path
+that reaches it. The bindings that read them also stay out of the compiler,
+and those are most of the panel.
+
+The fix is to register them as QML singletons under the same names:
+`QML_ELEMENT` and `QML_SINGLETON` on each class, with a static `create()`
+that returns the instance `Player` (or `main.cpp`, for `Theme` and
+`Visuals`) already owns, marked `CppOwnership`. The classes' headers join
+the `Ferrolux` module's sources so `qmltyperegistrar` can describe them. QML
+keeps reading `Engine.state`, unchanged except that it now resolves.
+`qmlRegisterSingletonInstance` would be shorter, but it is a run-time
+registration and the tools would see no more than they do now.
+
+**Trade-offs:** It touches the C++ in four modules (`core`, `library`,
+`meters` and `ui`), `main.cpp` and `frame_bench`. None of those headers
+includes anything from QtQml today, and afterwards each will. Ownership is the
+risk: a singleton the engine believes it owns is deleted twice at exit, so each
+`create()` has to set `CppOwnership`, and the exit path has to be checked
+under the debug build. Against that, qmllint stops reporting 108 lines nobody reads,
+and a wrong name on those objects becomes a build-time warning, not a value
+that is silently undefined.
+
+**Applied 2026-12-24**, without touching the seven classes. The trade-off
+assumed `QML_ELEMENT` and `QML_SINGLETON` on each class, so every header in
+`core`, `library`, `meters` and `ui` would have taken QtQml. Instead, a
+`QML_FOREIGN` wrapper per object in one new header, `app/QmlSingletons.h`,
+declares it under its old name. `app/` is already the module that knows all the
+others. Each wrapper's `create()` returns the instance `main()` hands it before
+the load, with `CppOwnership`. All seven owners are declared above the engine
+in `main()`, so the engine is destroyed first. The context properties are
+gone. No QML changed apart from imports.
+
+Two things the entry did not foresee, both found on the first run, when every
+singleton was undefined:
+
+- **Qt 6.4 never ran the module's registration.** `qt_add_qml_module` generates
+  `qml_register_types_Ferrolux()` and registers it to run when the engine
+  resolves `import Ferrolux`. This application points the engine at the
+  module's resource itself (BUG-023), so it never does: `qmlTypeId` found none
+  of the seven even after the load. `main()` now calls the function, beside the
+  `MeterTexture` registration that was already done by hand. The generated
+  file also includes the header by bare name, so `src/app` joined the
+  application's include path.
+- **A type is visible only where its module is imported.** A context property
+  was visible everywhere. `Tokens.qml`, `SettingsWindow.qml` and
+  `Shortcuts.qml` read these objects without `import Ferrolux`, so now they
+  import it.
+
+The ownership risk was checked, not assumed. The player was started offscreen,
+played, and asked to quit over MPRIS: exit status 0. With the `CppOwnership`
+line removed for a moment, the same quit aborted with `free(): invalid pointer`,
+status 134, which is the double delete the trade-off described.
+`tools/verify-desktop.sh`, run against the debug build, passes all 30 checks,
+the clean quits among them.
+
+qmllint went from 109 unqualified accesses to 1, the `Binding` that
+`qml6-module-qtqml` would resolve, and from 418 warnings in all to 282, with no
+new kind. None of the 282 concerns these objects. Every property and method the
+QML uses on them now resolves against the real type, so the check the entry
+asked for found nothing misspelt. The build is clean, all eight CTest suites
+pass, and the application runs with a playlist loaded and reports no QML error.
+`frame_bench` keeps its three context properties: it loads `MeterDisplay.qml`
+from the source tree without this module's registration, so for it they are
+still the right mechanism. It builds, but was not run here, since it needs a
+GPU and a display.
+
+**Hand-tested 2026-12-24** on the debug build, in a window, by the user. The
+themes, the settings window, transport from the buttons and the keyboard,
+the playlist filter, the equaliser and its presets all work as before. The
+window closed to the prompt with nothing in the log but the engine's own
+lines.
 
 ### IMP-021 The playlist's drop line is coloured by the desktop palette
 **Status:** applied

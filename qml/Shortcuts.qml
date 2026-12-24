@@ -26,6 +26,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQml
+import Ferrolux
 
 Item {
     id: root

@@ -25,6 +25,7 @@
 pragma Singleton
 
 import QtQuick
+import Ferrolux
 
 QtObject {
     id: tokens

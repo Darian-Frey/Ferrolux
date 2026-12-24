@@ -54,6 +54,7 @@ qt_add_executable(ferrolux
     src/platform/Settings.h
     src/app/Player.cpp
     src/app/Player.h
+    src/app/QmlSingletons.h
     src/core/Engine.cpp
     src/core/Engine.h
     src/core/StreamTimer.cpp
@@ -161,6 +162,11 @@ target_compile_definitions(ferrolux PRIVATE
     FERROLUX_VERSION="${PROJECT_VERSION}"
 )
 target_include_directories(ferrolux PRIVATE src)
+
+# qmltyperegistrar includes each header that declares a QML type by its bare
+# file name, so the directory of app/QmlSingletons.h has to be on the path too
+# (IMP-019). Only app/: nothing else in src/ declares one.
+target_include_directories(ferrolux PRIVATE src/app)
 
 # IMP-008. The media-key grab of last resort, for X11 sessions with no settings
 # daemon. Optional on purpose: a Wayland-only or headless machine still builds,
