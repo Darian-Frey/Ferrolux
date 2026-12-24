@@ -622,13 +622,21 @@ ApplicationWindow {
                 // fixed 24 px a row, which rows are only at one (BUG-039).
                 readonly property real rowPitch: Tokens.sizeReadout * 2
 
+                // The drop line. `ink`, the legend colour, because it is the one
+                // token that shows in every place the line can fall: between
+                // unlit rows, at the edge of a selection, and inside one, where
+                // a lamp colour would vanish into the lit rows (`readout`) or
+                // all but vanish (`readoutPeak`, `readoutDim`). It was the
+                // desktop's highlight, the last colour in the window a theme did
+                // not reach, and a fixed 2 px that did not grow with the panel.
+                // Four hairlines is the same 2 px at scale 1. IMP-021.
                 Rectangle {
                     parent: list.contentItem
                     visible: list.dropIndicator >= 0
                     y: list.dropIndicator * list.rowPitch
                     width: list.rowWidth
-                    height: 2
-                    color: palette.highlight
+                    height: Tokens.hairline * 4
+                    color: Tokens.ink
                     z: 2
                 }
 

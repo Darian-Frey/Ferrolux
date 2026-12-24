@@ -32,7 +32,7 @@
 > which asks whether a viewer reads the panel as photographed hardware, and is
 > a judgement for the author rather than a measurement.
 >
-> **No open bugs** and five suggested improvements. Forty-five found,
+> **No open bugs** and four suggested improvements. Forty-five found,
 > forty-four fixed and one won't-fix upstream — BUG-006, a GStreamer defect
 > D-006 commits the project to working around. A QML review on 2026-12-22
 > found BUG-034 to BUG-044. BUG-036, the serious one (remove after a sort, undo

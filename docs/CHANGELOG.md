@@ -19,6 +19,8 @@ Entries reference F-, D-, AV-, BUG- and IMP- IDs for traceability.
   no style draws any of it. It still shows while in use and fades after. Once
   the programme is long enough to scroll, its rows stop short of the bar
   rather than running under it. IMP-020.
+- The playlist's drop line is the panel's `ink`, not the desktop's highlight
+  colour, and its thickness grows with the panel. IMP-021.
 
 ### Fixed
 - **BUG-027 is closed.** The v1.0.0 changelog said the last of it — a next

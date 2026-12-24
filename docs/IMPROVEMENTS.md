@@ -22,32 +22,6 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
-### IMP-021 The playlist's drop line is coloured by the desktop palette
-**Status:** suggested
-**Effort:** trivial
-**Found:** 2026-12-24, applying IMP-020
-**Related:** IMP-017, IMP-020, IMP-006, AV-005
-
-The line that shows where a dragged selection will land (`Main.qml:631`) is
-`color: palette.highlight`. That is the window's Qt palette, which comes from
-the desktop and the Controls style, not from the token set. It is the only
-place the QML reads `palette`. Every other colour in the window now comes
-from `Tokens`, so in every theme the drop line is whatever highlight the
-desktop has, typically a blue the panel uses nowhere else. Its height is
-also a bare `2`, not a token metric, so unlike the rows it lands between,
-it does not grow with `Tokens.scale`.
-
-The fix is one colour and one size: a token colour, and a height of
-`Tokens.hairline * 2`.
-
-**Trade-offs:** Which colour is a design decision, not a mechanical one. A
-selected row is filled with `readout`, so a `readout` line beside one would
-merge into it. `readoutPeak` stands apart but means "over the limit"
-elsewhere. `ink` is a legend colour, not a lamp. The desktop highlight has the
-one merit of differing from everything on the panel, which is what a drop
-target wants. Whichever is chosen needs looking at against a selected row in
-all four themes.
-
 ### IMP-019 The C++ objects reach QML as context properties, so no tool can check a line that uses them
 **Status:** suggested
 **Effort:** medium
@@ -192,6 +166,56 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-021 The playlist's drop line is coloured by the desktop palette
+**Status:** applied
+**Effort:** trivial
+**Found:** 2026-12-24, applying IMP-020
+**Related:** IMP-017, IMP-020, IMP-006, AV-005
+
+The line that shows where a dragged selection will land (`Main.qml:631`) is
+`color: palette.highlight`. That is the window's Qt palette, which comes from
+the desktop and the Controls style, not from the token set. It is the only
+place the QML reads `palette`. Every other colour in the window now comes
+from `Tokens`, so in every theme the drop line is whatever highlight the
+desktop has, typically a blue the panel uses nowhere else. Its height is
+also a bare `2`, not a token metric, so unlike the rows it lands between,
+it does not grow with `Tokens.scale`.
+
+The fix is one colour and one size: a token colour, and a height in
+hairlines.
+
+**Trade-offs:** Which colour is a design decision, not a mechanical one. A
+selected row is filled with `readout`, so a `readout` line beside one would
+merge into it. `readoutPeak` stands apart but means "over the limit"
+elsewhere. `ink` is a legend colour, not a lamp. The desktop highlight has the
+one merit of differing from everything on the panel, which is what a drop
+target wants. Whichever is chosen needs looking at against a selected row in
+all four themes.
+
+**Applied 2026-12-24.** The author chose `ink`. Before choosing, each candidate
+was rendered offscreen in three places: between two unlit rows, at the top
+edge of a selection, and between two selected rows, in ember and anodised.
+`readout` vanished into a selection, as the trade-off expected.
+`readoutPeak` and `readoutDim` were faint against it, the first inside a
+selection and the second at its edge. The desktop highlight showed everywhere
+but belongs to no theme. `ink` was the one token that showed in all three
+places in both themes. Its cost is the one the trade-off named: it is the
+legend colour, not a lamp's.
+
+The height is `Tokens.hairline * 4`, not the `* 2` this entry first proposed.
+`hairline` is 0.5 px in every token set, so `* 2` would have halved the line to
+1 px. Four hairlines is the old 2 px at scale 1, and grows with the panel. With
+that, `palette` is read nowhere in the QML.
+
+Captured offscreen at the three positions, the line shows as a light 2 px
+rule in each. The build is clean, all eight CTest suites pass, qmllint is
+unchanged at 418 warnings, and the application reports no QML error.
+
+Tried by hand on 2026-12-24 in the debug build: the line shows in ink between
+unlit rows, beside a selection and inside one, each drop lands where the line
+was, and it follows the theme's ink when the theme changes. The session printed
+no QML error.
 
 ### IMP-020 The scrollbars are still drawn by the Controls style
 **Status:** applied
