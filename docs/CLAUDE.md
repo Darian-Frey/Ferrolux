@@ -84,7 +84,7 @@ across eight suites** pass in both Debug and Release.
   `Qt6::DBus` is linked by the application target alone, and none of the six is
   covered by a test suite — IMP-010
 
-**No open bugs and four suggested improvements.** Forty-five bugs found so
+**No open bugs and five suggested improvements.** Forty-five bugs found so
 far: forty-four fixed and one won't-fix upstream (BUG-006, a GStreamer defect
 D-006 commits the project to working around). A read-only QML review on
 2026-12-22 found BUG-034 to BUG-044. BUG-036, the serious one (remove after a
@@ -93,7 +93,7 @@ BUG-037 were fixed the same day, and BUG-038 to BUG-044 the day after with
 BUG-045, found while trying BUG-040 by hand; each was tried by hand before it
 was committed. The same review added
 IMP-015 to IMP-018, all four applied on 2026-12-23, and applying them turned up
-IMP-019 and IMP-020, of which IMP-020 was applied on 2026-12-24. IMP-012 remains the substantive suggestion: the gapless
+IMP-019 and IMP-020, of which IMP-020 was applied on 2026-12-24 and turned up IMP-021. IMP-012 remains the substantive suggestion: the gapless
 handover costs milliseconds on a streaming thread and nothing this project
 controls bounds it. Read BUGS.md before
 changing the equaliser, the meters or the palette — several entries record

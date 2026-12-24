@@ -22,6 +22,32 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
+### IMP-021 The playlist's drop line is coloured by the desktop palette
+**Status:** suggested
+**Effort:** trivial
+**Found:** 2026-12-24, applying IMP-020
+**Related:** IMP-017, IMP-020, IMP-006, AV-005
+
+The line that shows where a dragged selection will land (`Main.qml:631`) is
+`color: palette.highlight`. That is the window's Qt palette, which comes from
+the desktop and the Controls style, not from the token set. It is the only
+place the QML reads `palette`. Every other colour in the window now comes
+from `Tokens`, so in every theme the drop line is whatever highlight the
+desktop has, typically a blue the panel uses nowhere else. Its height is
+also a bare `2`, not a token metric, so unlike the rows it lands between,
+it does not grow with `Tokens.scale`.
+
+The fix is one colour and one size: a token colour, and a height of
+`Tokens.hairline * 2`.
+
+**Trade-offs:** Which colour is a design decision, not a mechanical one. A
+selected row is filled with `readout`, so a `readout` line beside one would
+merge into it. `readoutPeak` stands apart but means "over the limit"
+elsewhere. `ink` is a legend colour, not a lamp. The desktop highlight has the
+one merit of differing from everything on the panel, which is what a drop
+target wants. Whichever is chosen needs looking at against a selected row in
+all four themes.
+
 ### IMP-019 The C++ objects reach QML as context properties, so no tool can check a line that uses them
 **Status:** suggested
 **Effort:** medium
