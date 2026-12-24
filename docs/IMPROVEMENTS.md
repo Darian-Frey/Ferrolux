@@ -22,6 +22,75 @@ See DECISIONS.md D-011 for why this catalogue lives in the repository.
 
 ## Suggested
 
+### IMP-019 The C++ objects reach QML as context properties, so no tool can check a line that uses them
+**Status:** suggested
+**Effort:** medium
+**Found:** 2026-12-23, applying IMP-015
+**Related:** IMP-015, BUG-023
+
+`main.cpp:225-231` hands QML seven objects with `setContextProperty`: `Engine`,
+`Playlist`, `PlaylistView`, `Equaliser`, `Meters`, `Theme` and `Visuals`.
+`frame_bench` sets three of them (`Meters`, `Theme`, `Visuals`) the same way.
+A context property has no type that qmllint or the QML compiler can see, so
+every read of one is an "Unqualified access". After IMP-015 that is 108 of
+qmllint's 109 such warnings: `Engine` 22, `Playlist` 21, `Meters` 21,
+`Visuals` 19, `Equaliser` 17, `Theme` 6 and `PlaylistView` 2. The one left
+over is `Binding`, unresolved because `qml6-module-qtqml` is not installed.
+
+The cost is more than noise. Nothing checks a property name or a method's
+arguments on those objects before the line runs. A misspelt
+`Engine.positon` is a silent `undefined` at run time, and only on the path
+that reaches it. The bindings that read them also stay out of the compiler,
+and those are most of the panel.
+
+The fix is to register them as QML singletons under the same names:
+`QML_ELEMENT` and `QML_SINGLETON` on each class, with a static `create()`
+that returns the instance `Player` (or `main.cpp`, for `Theme` and
+`Visuals`) already owns, marked `CppOwnership`. The classes' headers join
+the `Ferrolux` module's sources so `qmltyperegistrar` can describe them. QML
+keeps reading `Engine.state`, unchanged except that it now resolves.
+`qmlRegisterSingletonInstance` would be shorter, but it is a run-time
+registration and the tools would see no more than they do now.
+
+**Trade-offs:** It touches the C++ in four modules (`core`, `library`,
+`meters` and `ui`), `main.cpp` and `frame_bench`. None of those headers
+includes anything from QtQml today, and afterwards each will. Ownership is the
+risk: a singleton the engine believes it owns is deleted twice at exit, so each
+`create()` has to set `CppOwnership`, and the exit path has to be checked
+under the debug build. Against that, qmllint stops reporting 108 lines nobody reads,
+and a wrong name on those objects becomes a build-time warning, not a value
+that is silently undefined.
+
+### IMP-020 The scrollbars are still drawn by the Controls style
+**Status:** suggested
+**Effort:** small
+**Found:** 2026-12-23, applying IMP-017
+**Related:** IMP-017, AV-005, CHANGELOG.md 1.0.0
+
+The playlist's scrollbar is `ScrollBar.vertical: ScrollBar {}` (`Main.qml:604`).
+The key guide and the settings window each scroll in a `ScrollView`
+(`KeyGuide.qml:43`, `SettingsWindow.qml:51`), which brings the style's
+default scrollbars with it. None of the three sets a `contentItem` or
+`background`, so their handles and tracks come from whichever Controls style is
+in effect. The 1.0.0 changelog lists "a scrollbar" among the pieces of Controls
+kept as "behaviour rather than appearance". The behaviour is Controls', but
+so is the appearance: the playlist's is the most visible piece of the window
+the theme does not reach, and the one a long playlist shows all the time.
+
+IMP-017 settled the pattern: keep the Controls type for what it does, and
+replace what it draws, as `PanelMenu` does with `Popup` and the save-preset
+dialog now does with `Dialog`. Here that is one `PanelScrollBar.qml`, a
+`ScrollBar` whose `background` is a slot well in `displayBg` and whose
+`contentItem` is a raised handle in the panel's own colours, used in all three
+places.
+
+**Trade-offs:** One new component, and a visible change that wants looking at
+in all four themes, and at every scale `verify-scaling.sh` covers, since a thin
+handle is exactly what AV-005 warns goes wrong at 1.5×. The style's scrollbar
+also decides when to show itself and how wide to be when hovered. Keeping
+`ScrollBar` keeps its policy, but the hover behaviour has to be written again
+or dropped.
+
 ### IMP-014 `acceptance_transport`'s preroll timeout is too short for a heavily loaded machine
 **Status:** suggested
 **Effort:** trivial
@@ -322,14 +391,17 @@ VU delegate in `MeterDisplay.qml` now sizes itself from the Row
 size without the margins and spacing written out a second time.
 
 One claim above was wrong. The pragma's lookups were 24 of the 133
-"Unqualified access" warnings, not most of them: the other 107 are the seven
+"Unqualified access" warnings, not most of them: 108 of the rest are the seven
 objects `main.cpp` sets with `setContextProperty` (`Engine`, `Playlist`,
 `PlaylistView`, `Equaliser`, `Meters`, `Theme`, `Visuals`). A context property
 is unqualified to qmllint and to the compiler whatever the delegates declare;
-only registering those objects as QML singletons would change that.
+only registering those objects as QML singletons would change that (IMP-019).
+The last one is `Binding`, unresolved for want of `qml6-module-qtqml`. (First
+written as 107 of the rest; corrected 2026-12-23 when IMP-019 counted them by
+name.)
 
 qmllint went from 133 unqualified accesses to 109, all 24 of the delegates' gone
-and none left that is not a context property, and from 423 warnings in all to
+and none left but the context properties and `Binding`, and from 423 warnings in all to
 405 with no new kind of warning. The build is clean and all eight CTest suites
 pass, and the application runs offscreen with a playlist loaded and reports no
 QML error. That run does instantiate the delegates: with one role read put back
