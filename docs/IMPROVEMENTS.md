@@ -61,36 +61,6 @@ under the debug build. Against that, qmllint stops reporting 108 lines nobody re
 and a wrong name on those objects becomes a build-time warning, not a value
 that is silently undefined.
 
-### IMP-020 The scrollbars are still drawn by the Controls style
-**Status:** suggested
-**Effort:** small
-**Found:** 2026-12-23, applying IMP-017
-**Related:** IMP-017, AV-005, CHANGELOG.md 1.0.0
-
-The playlist's scrollbar is `ScrollBar.vertical: ScrollBar {}` (`Main.qml:604`).
-The key guide and the settings window each scroll in a `ScrollView`
-(`KeyGuide.qml:43`, `SettingsWindow.qml:51`), which brings the style's
-default scrollbars with it. None of the three sets a `contentItem` or
-`background`, so their handles and tracks come from whichever Controls style is
-in effect. The 1.0.0 changelog lists "a scrollbar" among the pieces of Controls
-kept as "behaviour rather than appearance". The behaviour is Controls', but
-so is the appearance: the playlist's is the most visible piece of the window
-the theme does not reach, and the one a long playlist shows all the time.
-
-IMP-017 settled the pattern: keep the Controls type for what it does, and
-replace what it draws, as `PanelMenu` does with `Popup` and the save-preset
-dialog now does with `Dialog`. Here that is one `PanelScrollBar.qml`, a
-`ScrollBar` whose `background` is a slot well in `displayBg` and whose
-`contentItem` is a raised handle in the panel's own colours, used in all three
-places.
-
-**Trade-offs:** One new component, and a visible change that wants looking at
-in all four themes, and at every scale `verify-scaling.sh` covers, since a thin
-handle is exactly what AV-005 warns goes wrong at 1.5×. The style's scrollbar
-also decides when to show itself and how wide to be when hovered. Keeping
-`ScrollBar` keeps its policy, but the hover behaviour has to be written again
-or dropped.
-
 ### IMP-014 `acceptance_transport`'s preroll timeout is too short for a heavily loaded machine
 **Status:** suggested
 **Effort:** trivial
@@ -196,6 +166,78 @@ on somebody else's machine, and this entry is what turns a week of investigation
 into an afternoon.
 
 ## Applied
+
+### IMP-020 The scrollbars are still drawn by the Controls style
+**Status:** applied
+**Effort:** small
+**Found:** 2026-12-23, applying IMP-017
+**Related:** IMP-017, AV-005, CHANGELOG.md 1.0.0
+
+The playlist's scrollbar is `ScrollBar.vertical: ScrollBar {}` (`Main.qml:604`).
+The key guide and the settings window each scroll in a `ScrollView`
+(`KeyGuide.qml:43`, `SettingsWindow.qml:51`), which brings the style's
+default scrollbars with it. None of the three sets a `contentItem` or
+`background`, so their handles and tracks come from whichever Controls style is
+in effect. The 1.0.0 changelog lists "a scrollbar" among the pieces of Controls
+kept as "behaviour rather than appearance". The behaviour is Controls', but
+so is the appearance: the playlist's is the most visible piece of the window
+the theme does not reach, and the one a long playlist shows all the time.
+
+IMP-017 settled the pattern: keep the Controls type for what it does, and
+replace what it draws, as `PanelMenu` does with `Popup` and the save-preset
+dialog now does with `Dialog`. Here that is one `PanelScrollBar.qml`, a
+`ScrollBar` whose `background` is a slot well in `displayBg` and whose
+`contentItem` is a raised handle in the panel's own colours, used in all three
+places.
+
+**Trade-offs:** One new component, and a visible change that wants looking at
+in all four themes, and at every scale `verify-scaling.sh` covers, since a thin
+handle is exactly what AV-005 warns goes wrong at 1.5×. The style's scrollbar
+also decides when to show itself and how wide to be when hovered. Keeping
+`ScrollBar` keeps its policy, but the hover behaviour has to be written again
+or dropped.
+
+**Applied 2026-12-24.** `qml/PanelScrollBar.qml` is built on
+`QtQuick.Templates`' `ScrollBar`, not Controls', so nothing in it comes from a
+style. The template provides the behaviour: dragging, paging on a click in the
+slot, following the Flickable, and `active` while in use. Everything visible
+is drawn in the file. The handle is the slide switch's lever turned on end,
+the same moulding lit from above, darker while held. The slot is a groove a
+shade darker than the well. The handle is never shorter than it is wide. It
+appears and fades as the stock bar did, shown while in use and gone 450 ms
+after, then faded over 200 ms, so it does not flicker between turns of the
+wheel. The stock bar's widening on hover is dropped, which the trade-off
+allowed. The playlist attaches it as before. The key guide and settings window
+give it to their `ScrollView`s with the placement the style's own `ScrollView`
+uses, and switch the horizontal bar off, since nothing scrolls sideways.
+
+One change the entry did not foresee. The stock bar was translucent and had no
+slot, so the rows showed through it. This one is opaque, and the first capture
+showed it covering the last digit of every duration while it was up. The
+playlist now has a `rowWidth`: the list, less a lane for the bar once there is
+anything to scroll. The rows and the drop line both use it, so a programme
+too short to scroll keeps its full width.
+
+Checked offscreen. All three bars are the panel's (`PanelScrollBar_QMLTYPE`),
+each on its view's right edge, 11 px wide at scale 1, with the horizontal bar
+hidden. The playlist's is out while the list moves and at opacity 0 two seconds
+after. In all four themes at device pixel ratios 1, 1.5 and 2, the rows stop at
+675 of the list's 686 px and the handle sits in its own lane. Captured at
+device resolution, the edges stay crisp as the ratio rises. Anodised's handle is
+the lowest in contrast, dark grey in a darker slot, which is that theme's
+slide-switch lever too. The build is clean, all eight CTest suites pass, and
+the application reports no QML error. qmllint gives 13 more warnings, all in
+the new file: twelve are the `Tokens` noise every file carries, and one, that
+`Qt::Orientation` cannot be resolved, is the tooling's, from the same missing
+type information as `Binding`. `verify-scaling.sh` was not run. It drives real
+windows from the release build with one track loaded, which never shows a bar.
+
+Tried by hand on 2026-12-24 in the debug build with an 80-entry programme: the
+bar appears on the wheel and fades without flickering, the durations stop short
+of it, the handle darkens when dragged and a click in the slot pages, a short
+programme is back to full width with no bar, the drop line spans the rows, the
+key guide and settings window scroll with the same bar, and it is visible in
+all four themes. The session printed no QML error.
 
 ### IMP-018 `MouseArea` where `TapHandler` fits
 **Status:** applied

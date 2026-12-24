@@ -124,6 +124,7 @@ qt_add_qml_module(ferrolux
         qml/Slot.qml
         qml/SlideSwitch.qml
         qml/PanelMenu.qml
+        qml/PanelScrollBar.qml
         qml/EntryField.qml
         qml/SettingsWindow.qml
         qml/SettingRow.qml

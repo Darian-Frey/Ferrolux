@@ -14,6 +14,11 @@ Entries reference F-, D-, AV-, BUG- and IMP- IDs for traceability.
   `save` panel buttons in place of the style's frame, text field and OK and
   Cancel. `Dialog` still supplies modality, Escape, focus and centring, as
   `Popup` does under `PanelMenu`. IMP-017.
+- The scrollbars are the panel's too: a moulded lever in a slot, in the
+  playlist, the key guide and the settings window, from `QtQuick.Templates` so
+  no style draws any of it. It still shows while in use and fades after. Once
+  the programme is long enough to scroll, its rows stop short of the bar
+  rather than running under it. IMP-020.
 
 ### Fixed
 - **BUG-027 is closed.** The v1.0.0 changelog said the last of it — a next

@@ -601,7 +601,16 @@ ApplicationWindow {
                 // Virtualised by default, which is what keeps a 20,000-entry
                 // playlist scrolling at frame rate. See AV-008.
                 cacheBuffer: 200
-                ScrollBar.vertical: ScrollBar {}
+                // The panel's own, not the style's (IMP-020). Attached to a
+                // Flickable, it is placed along the right-hand edge for us.
+                ScrollBar.vertical: PanelScrollBar {}
+
+                // How wide a row is: the list, less a lane for the bar once
+                // there is anything to scroll. The bar is opaque, and over the
+                // rows it covered the last digit of every duration while it
+                // showed; a programme too short to scroll keeps the full width.
+                readonly property real rowWidth: width - (ScrollBar.vertical.size < 1
+                                                          ? ScrollBar.vertical.width : 0)
 
                 // Row index the dragged selection would land before, or -1.
                 property int dropIndicator: -1
@@ -617,7 +626,7 @@ ApplicationWindow {
                     parent: list.contentItem
                     visible: list.dropIndicator >= 0
                     y: list.dropIndicator * list.rowPitch
-                    width: list.width
+                    width: list.rowWidth
                     height: 2
                     color: palette.highlight
                     z: 2
@@ -635,7 +644,7 @@ ApplicationWindow {
                     required property bool isCurrent
                     required property int metadataState
 
-                    width: ListView.view.width
+                    width: list.rowWidth
                     height: list.rowPitch
 
                     readonly property int sourceRow: PlaylistView.toSourceRow(index)

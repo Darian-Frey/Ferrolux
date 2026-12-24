@@ -41,10 +41,23 @@ Window {
     // application quitting once. See BUG-021.
 
     ScrollView {
+        id: scroller
         anchors.fill: parent
         anchors.margins: Tokens.gapPanel
         contentWidth: availableWidth
         clip: true
+
+        // The panel's own scrollbar, not the style's (IMP-020). A ScrollView
+        // does not place one it is given, so this says where it goes, as the
+        // style's own ScrollView does. Nothing scrolls sideways — the content
+        // is the view's width — so the horizontal one is switched off.
+        ScrollBar.vertical: PanelScrollBar {
+            parent: scroller
+            x: scroller.mirrored ? 0 : scroller.width - width
+            y: scroller.topPadding
+            height: scroller.availableHeight
+        }
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
         ColumnLayout {
             width: parent.width
